@@ -1,0 +1,369 @@
+\documentclass[10pt,compress,t,notes=noshow, xcolor=table, handout]{beamer}
+
+\input{../../style/preamble}
+ \input{../../latex-math/basic-math}
+  \input{../../latex-math/basic-ml}
+\input{../../latex-math/ml-interpretable}
+
+% \usepackage{../../style/lmu-lecture}
+% =====================================================================
+%  Session-specific definitions (both modes)
+% =====================================================================
+\usepackage{amssymb}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\usepgfplotslibrary{fillbetween}
+\usetikzlibrary{arrows.meta,positioning,calc,fit,decorations.pathreplacing,shapes.geometric}
+ 
+% list environments: use the course versions if they exist
+\makeatletter
+\@ifundefined{itemizeM}{\newenvironment{itemizeM}{\begin{itemize}\setlength{\itemsep}{0.45em}}{\end{itemize}}}{}
+\@ifundefined{itemizeS}{\newenvironment{itemizeS}{\begin{itemize}\setlength{\itemsep}{0.15em}}{\end{itemize}}}{}
+\makeatother
+ 
+\definecolor{evblue}{HTML}{4D88FF}   % course logo blue
+\definecolor{evorange}{HTML}{D55E00} % second accent (colorblind-safe)
+\definecolor{evgray}{gray}{0.45}
+\hypersetup{colorlinks=true,urlcolor=evblue!70!black,linkcolor=black}
+ 
+% PD notation used today (consistent with the PD chunk of the course)
+\newcommand{\fpdtrue}[1]{f^{\,\text{true}}_{#1,PD}}  % DGP-PD (ground truth)
+\newcommand{\fpdbar}[1]{\bar{f}_{#1,PD}}             % learner-PD
+ 
+% ---------------------------------------------------------------------
+% Citations: \defref{KEY}{Short form}{URL}
+%   \citeref{KEY}  -> [Short form], linked
+%   \readbtn{KEY}  -> small linked button, for frame titles. Keys are
+%                     upper case so that upper-cased frame titles are safe.
+% ---------------------------------------------------------------------
+\makeatletter
+\newcommand{\defref}[3]{%
+  \@namedef{evref@lab@#1}{#2}%
+  \expandafter\edef\csname evref@url@#1\endcsname{\detokenize{#3}}}
+\newcommand{\citeref}[1]{%
+  \href{\csname evref@url@#1\endcsname}{[\csname evref@lab@#1\endcsname]}}
+\newcommand{\readbtn}[1]{%
+  \href{\csname evref@url@#1\endcsname}{\tikz[baseline=(rb.base)]
+    \node[fill=evblue!22,rounded corners=1.5pt,inner sep=1.6pt,
+          font=\tiny\normalfont\color{black}](rb){\csname evref@lab@#1\endcsname};}}
+\makeatother
+ 
+\newcommand{\ok}{{\color{evblue!80!black}$\checkmark$}}
+\newcommand{\okc}{{\color{evblue!80!black}($\checkmark$)}}
+\newcommand{\riskmark}{{\color{evorange}\textbf{!}}}
+ 
+% placeholder for a figure from a paper: [height]{what}{caption}{KEY}
+\newcommand{\figplaceholder}[4][0.4]{%
+  \begin{center}\fbox{\parbox[c][#1\textheight][c]{0.86\textwidth}{\centering
+    \textbf{Insert #2}\\[0.35em]{\scriptsize #3}\\[0.35em]{\scriptsize\citeref{#4}}}}\end{center}}
+ 
+% ---------------------------------------------------------------------
+% session-specific symbols (only defined if the course macros do not provide them)
+\providecommand{\av}{\mathbf{a}}   % activations of a layer
+\providecommand{\ev}{\mathbf{e}}   % token embedding
+\providecommand{\hv}{\mathbf{h}}   % hidden state
+\providecommand{\wv}{\mathbf{w}}   % weight vector
+\providecommand{\vv}{\mathbf{v}}   % concept activation vector
+\providecommand{\mv}{\mathbf{m}}   % constant input shift
+\newcommand{\xb}{\xv'}             % baseline (reference input)
+\newcommand{\fc}{\fh_c}            % class score (logit) of class c
+\newcommand{\relu}{\operatorname{ReLU}}
+\newcommand{\IG}{\mathrm{IG}}
+
+% ---------------------------------------------------------------------
+% References used in this session (all links retrieved while preparing)
+% ---------------------------------------------------------------------
+\defref{SIMONYAN2014}{Simonyan et al. 2014}{https://arxiv.org/abs/1312.6034}
+\defref{KARES2025}{Kares et al. 2025}{https://arxiv.org/abs/2504.17023v1}
+\defref{ZEILER2014}{Zeiler and Fergus 2014}{https://arxiv.org/abs/1311.2901}
+\defref{SPRINGENBERG2015}{Springenberg et al. 2015}{https://arxiv.org/abs/1412.6806}
+\defref{SHRIKUMAR2016}{Shrikumar et al. 2016}{https://arxiv.org/abs/1605.01713}
+\defref{SHRIKUMAR2017}{Shrikumar et al. 2017}{https://arxiv.org/abs/1704.02685}
+\defref{SMILKOV2017}{Smilkov et al. 2017}{https://arxiv.org/abs/1706.03825}
+\defref{SUNDARARAJAN2017}{Sundararajan et al. 2017}{https://arxiv.org/abs/1703.01365}
+\defref{SUNDARARAJAN2020}{Sundararajan and Najmi 2020}{https://proceedings.mlr.press/v119/sundararajan20b.html}
+\defref{STURMFELS2020}{Sturmfels et al. 2020}{https://distill.pub/2020/attribution-baselines}
+\defref{LUNDBERG2017}{Lundberg and Lee 2017}{https://arxiv.org/abs/1705.07874}
+\defref{RIBEIRO2016}{Ribeiro et al. 2016}{https://arxiv.org/abs/1602.04938}
+\defref{BACH2015}{Bach et al. 2015}{https://doi.org/10.1371/journal.pone.0130140}
+\defref{ANCONA2018}{Ancona et al. 2018}{https://arxiv.org/abs/1711.06104v4}
+\defref{ZHOU2016}{Zhou et al. 2016}{https://arxiv.org/abs/1512.04150}
+\defref{SELVARAJU2017}{Selvaraju et al. 2017}{https://arxiv.org/abs/1610.02391v4}
+\defref{LAPUSCHKIN2019}{Lapuschkin et al. 2019}{https://doi.org/10.1038/s41467-019-08987-4}
+\defref{LI2016A}{Li et al. 2016a}{https://aclanthology.org/N16-1082/}
+\defref{LI2016B}{Li et al. 2016b}{https://arxiv.org/abs/1612.08220}
+\defref{BAHDANAU2015}{Bahdanau et al. 2015}{https://arxiv.org/abs/1409.0473}
+\defref{JAIN2019}{Jain and Wallace 2019}{https://aclanthology.org/papers/N/N19/N19-1357/}
+\defref{WIEGREFFE2019}{Wiegreffe and Pinter 2019}{https://aclanthology.org/D19-1002/}
+\defref{JACOVI2020}{Jacovi and Goldberg 2020}{https://aclanthology.org/2020.acl-main.386}
+\defref{ADEBAYO2018}{Adebayo et al. 2018}{https://arxiv.org/abs/1810.03292v2}
+\defref{NIE2018}{Nie et al. 2018}{https://proceedings.mlr.press/v80/nie18a.html}
+\defref{KINDERMANS2019}{Kindermans et al. 2019}{https://arxiv.org/abs/1711.00867}
+\defref{HOOKER2019}{Hooker et al. 2019}{https://arxiv.org/abs/1806.10758v3}
+\defref{BILODEAU2024}{Bilodeau et al. 2024}{https://doi.org/10.1073/pnas.2304406120}
+\defref{KIM2018}{Kim et al. 2018}{https://proceedings.mlr.press/v80/kim18d.html}
+\defref{BAU2017}{Bau et al. 2017}{https://doi.org/10.1109/CVPR.2017.354}
+\defref{ALAIN2016}{Alain and Bengio 2016}{https://arxiv.org/abs/1610.01644}
+\defref{HEWITT2019}{Hewitt and Liang 2019}{https://aclanthology.org/D19-1275/}
+\defref{BELINKOV2022}{Belinkov 2022}{https://aclanthology.org/2022.cl-1.7/}
+\defref{OLAH2017}{Olah et al. 2017}{https://doi.org/10.23915/distill.00007}
+\defref{OLAH2020}{Olah et al. 2020}{https://distill.pub/2020/circuits/zoom-in/}
+\defref{KOH2020}{Koh et al. 2020}{https://proceedings.mlr.press/v119/koh20a.html}
+\defref{SAMEK2021}{Samek et al. 2021}{https://arxiv.org/abs/2003.07631v2}
+\defref{MOLNARPIXEL}{Molnar, iML book, Ch.~28}{https://christophm.github.io/interpretable-ml-book/pixel-attribution.html}
+\defref{MOLNARCONCEPTS}{Molnar, iML book, Ch.~29}{https://christophm.github.io/interpretable-ml-book/detecting-concepts.html}
+\defref{CAPTUM}{Captum library}{https://github.com/pytorch/captum}
+
+
+\title{Interpretable Machine Learning}
+% \author{LMU}
+%\institute{\href{https://compstat-lmu.github.io/lecture_iml/}{compstat-lmu.github.io/lecture\_iml}}
+
+\begin{document}
+
+\titlemeta{
+Interpretation of Deep Neural Networks
+}{
+Gradient-Based Saliency
+}{
+plots/dnn_front.pdf
+}{
+\item Define the gradient, Gradient$\times$Input, and SmoothGrad attributions
+\item Compute them by hand for a linear model and a ReLU unit
+\item Explain why saturation makes gradients miss relevant features
+%\item Describe how DeconvNet and Guided Backprop change the backward pass
+}
+
+%---------------------------------------------------------------
+% =====================================================================
+%  CHUNK 2 -- Gradient-based saliency                  [approx. 12 min]
+%  Type: formal definitions, two numeric examples, one real example
+%  (the DeconvNet / Guided Backprop slide can be shortened: -2 min,
+%   but chunk 6 refers back to it)
+% =====================================================================
+
+
+\begin{framev}[align=mid]{Sensitivity: The Vanilla Gradient \readbtn{SIMONYAN2014}}
+\begin{definition}
+\vspace{-0.6em}
+\[R^{\text{grad}}_j(\xv) = \frac{\partial \fc(\xv)}{\partial x_j}, \qquad \text{i.e.,} \quad \mathbf{R}^{\text{grad}}(\xv) = \nabla_{\xv}\,\fc(\xv) \in \R^p\]
+\end{definition}
+\splitVTT[0.6]{
+\spacer[0]
+\begin{itemizeM}
+\item First-order Taylor expansion around $\xv$:
+\[\fc(\tilde{\xv}) \approx \fc(\xv) + \nabla_{\xv}\,\fc(\xv)^\top (\tilde{\xv} - \xv)\]
+\item $R_j$ answers: how much does the score change if $x_j$ changes \emph{a little}?
+\item \textbf{Saliency map} of an image, pixel $(u,v)$ with color channels $k$:
+$M_{uv} = \max_k \big|\partial \fc / \partial x_{uvk}\big|$
+\item Cost: one backward pass
+\end{itemizeM}
+}{
+\spacer[0]
+\centering
+\begin{tikzpicture}
+\begin{axis}[width=1.12\linewidth, height=0.47\textheight, axis lines=left,
+  xmin=0, xmax=1, ymin=0, ymax=1.05, ticks=none, xlabel={$x_j$}, ylabel={$\fc$},
+  label style={font=\scriptsize}, clip=false]
+  \addplot[thick, black, domain=0:1, samples=50] {1/(1+exp(-8*(x-0.5)))};
+  \addplot[very thick, evblue, domain=0.12:0.58] {0.2315 + 1.423*(x-0.35)};
+  \addplot[only marks, mark=*, mark size=1.6pt, evblue] coordinates {(0.35,0.2315)};
+  \node[font=\scriptsize, evblue, anchor=west] at (axis cs:0.55,0.42) {slope $R^{\text{grad}}_j$};
+\end{axis}
+\end{tikzpicture}\\
+{\tiny local slope, not the size of the effect}
+}
+\end{framev}
+
+\begin{framev}[align=mid]{Example Saliency Map \readbtn{KARES2025}}
+
+\includegraphics[width=1.0\textwidth]{slides/dnn_iml/images/Grad-CAM_task.jpg}
+
+\end{framev}
+
+\begin{framev}[align=mid]{Contribution: Gradient $\times$ Input \readbtn{SHRIKUMAR2016}}
+
+Going from "How sensitive is the score to this feature?" to "How much did this feature contribute to this prediction?"
+
+\begin{definition}
+\vspace{-0.6em}
+\[R^{\text{GxI}}_j(\xv) = x_j \cdot \frac{\partial \fc(\xv)}{\partial x_j}\]
+\end{definition}
+\splitVTT[0.5]{
+\spacer[0]
+\small
+\textbf{Linear model} $\fh(\xv) = \wv^\top\xv + b$:
+\begin{itemizeS}
+\item Gradient: $\nabla_{\xv}\fh = \wv$, the same for every $\xv$
+\item Gradient$\times$Input: $R_j = w_j x_j$, the effect of feature $j$ as in the linear models chapter
+\item $\sum_j R^{\text{GxI}}_j(\xv) = \fh(\xv) - b$
+\end{itemizeS}
+}{
+\spacer[0]
+\small
+\textbf{Numbers:} $\wv = (2, -1, 0.5)$, $b = 0.5$,\\ $\xv = (1, 3, 0)$
+\begin{align*}
+\fh(\xv) &= 2 - 3 + 0 + 0.5 = -0.5\\
+\mathbf{R}^{\text{grad}} &= (2,\ -1,\ 0.5)\\
+\mathbf{R}^{\text{GxI}} &= (2,\ -3,\ 0)\\
+\textstyle\sum_j R^{\text{GxI}}_j &= -1 = \fh(\xv) - b
+\end{align*}
+}
+\spacer[0.2]
+\pause
+\begin{block}{Reading}
+The gradient calls $x_3$ relevant although $x_3 = 0$ adds nothing to this prediction.
+Gradient$\times$Input compares $\xv$ with the implicit baseline $\xb = \mathbf{0}$.
+\end{block}
+\end{framev}
+
+
+\begin{framev}[align=mid]{Where Gradients Fail: Saturation \readbtn{SUNDARARAJAN2017}}
+\splitVTT[0.5]{
+\spacer[0]
+\small
+\textbf{Network} with one input and one ReLU:
+\[\fh(x) = 1 - \relu(1 - x)\]
+\textbf{Baseline} $x' = 0$, \textbf{input} $x = 2$:
+\begin{align*}
+\fh(0) &= 1 - 1 = 0\\
+\fh(2) &= 1 - 0 = 1\\
+\frac{\partial \fh}{\partial x}(2) &= 0
+\end{align*}
+$R^{\text{grad}} = 0$ \ and \ $R^{\text{GxI}} = 2 \cdot 0 = 0$
+}{
+\spacer[0]
+\centering
+\begin{tikzpicture}
+\begin{axis}[width=\linewidth, height=0.5\textheight, axis lines=left,
+  xmin=0, xmax=2.6, ymin=0, ymax=1.35, xtick={0,1,2}, ytick={0,1},
+  xlabel={$x$}, ylabel={$\fh(x)$},
+  tick label style={font=\scriptsize}, label style={font=\scriptsize}, clip=false]
+  \addplot[very thick, black, domain=0:1] {x};
+  \addplot[very thick, black, domain=1:2.5] {1};
+  \addplot[only marks, mark=*, mark size=1.8pt, evblue] coordinates {(0,0)};
+  \addplot[only marks, mark=*, mark size=1.8pt, evorange] coordinates {(2,1)};
+  \node[font=\scriptsize, evblue, anchor=south west] at (axis cs:0.22,0.0) {baseline};
+  \node[font=\scriptsize, evorange, anchor=south] at (axis cs:2,1.05) {input, slope $0$};
+\end{axis}
+\end{tikzpicture}
+}
+\spacer[0.2]
+\pause
+\begin{block}{Reading}
+Moving $x$ from $0$ to $2$ changes the output by $1$, but both methods give $x$ zero relevance.
+A unit that is \emph{saturated} at $\xv$ hides the features that saturated it.
+\end{block}
+
+\textit{(We're coming back to this later when we talk about integrated gradients.)}
+\end{framev}
+
+
+\begin{framev}[align=mid]{SmoothGrad \readbtn{SMILKOV2017}}
+
+\textbf{Another problem:} Gradients are fairly noisy.\\
+An analogy: measure the slope of a hiking trail with a 1 cm ruler and you measure pebbles. Measure it over 10 m, and you get the slope of the hill.
+
+\begin{definition}
+\vspace{-0.6em}
+\[\hat{R}^{\text{SG}}_j(\xv) = \frac{1}{n}\sum_{i=1}^{n} \frac{\partial \fc}{\partial x_j}\big(\xv + \bm{\epsilon}^{(i)}\big), \qquad \bm{\epsilon}^{(i)} \iid \normal(\mathbf{0}, \sigma^2 \mathbf{I})\]
+\end{definition}
+\splitVTT[0.56]{
+\spacer[0]
+\small
+\begin{itemizeM}
+\item Conjecture: the gradient of a deep ReLU network fluctuates sharply at small scales
+\item Monte Carlo estimate of the gradient of a smoothed function, $\nabla_{\xv}\,\E_{\bm{\epsilon}}\big(\fc(\xv + \bm{\epsilon})\big)$
+\item Random: only the $n$ noise draws, standard error $\propto 1/\sqrt{n}$
+\item Reported settings: $\sigma$ at 10 to 20\% of $x_{\max} - x_{\min}$, little change for $n > 50$
+\item Cost: $n$ backward passes
+\end{itemizeM}
+}{
+\spacer[0]
+\centering
+\begin{tikzpicture}
+\begin{axis}[width=1.1\linewidth, height=0.45\textheight, axis lines=left,
+  xmin=0, xmax=1, ymin=-0.35, ymax=0.95, ticks=none,
+  xlabel={small path around $\xv$}, ylabel={$\partial \fc / \partial x_j$},
+  label style={font=\scriptsize},
+  legend style={draw=none, font=\tiny, at={(0.5,1.02)}, anchor=south, legend columns=2}]
+  \addplot[thin, evgray, domain=0:1, samples=240] {0.28 + 0.42*sin(deg(64*x))*cos(deg(23*x))};
+  \addlegendentry{gradient}
+  \addplot[very thick, evblue, domain=0:1, samples=30] {0.28 + 0.06*sin(deg(5*x))};
+  \addlegendentry{SmoothGrad}
+\end{axis}
+\end{tikzpicture}\\
+{\tiny schematic}
+}
+\end{framev}
+
+
+\begin{framev}[align=mid]{An Example for SmoothGrad \readbtn{SMILKOV2017}}
+
+\includegraphics[width=1.0\textwidth]{slides/dnn_iml/images/smoothgrad.png}
+\end{framev}
+
+
+% \begin{framev}[align=mid]{Real Example: A Small Network on Digits}
+% \splitVTT[0.47]{
+% \spacer[0]
+% \centering
+% \includegraphics[width=\linewidth]{plots/dnn_saliency_digits.pdf}
+% }{
+% \spacer[0]
+% \small
+% \textbf{Setup:} $8 \times 8$ digit images, MLP with layers 64--64--32--10 and ReLU, test accuracy $97.8\%$. Maps for the predicted class.\par
+% \spacer[0.3]
+% \textbf{Colors:} red $= $ positive relevance,\\ blue $=$ negative, white $= 0$.\par
+% \spacer[0.3]
+% \begin{itemizeS}
+% \item Gradient: nonzero everywhere, also on empty background pixels
+% \item Gradient$\times$Input: zero wherever the pixel is zero, so the map follows the digit
+% \item SmoothGrad: close to the gradient here. This network is shallow and its gradient is not very noisy.
+% \end{itemizeS}
+% \spacer[0.3]
+% % {\scriptsize Code: \texttt{plots/dnn\_saliency.py}}
+%  }
+% \end{framev}
+
+
+% \begin{framev}[align=mid]{Changing the Backward Pass \readbtn{SPRINGENBERG2015}}
+% Forward pass of a ReLU: $a = \max(z, 0)$. Backward pass: signal $\delta^{\text{out}}$ arrives from above, $\delta^{\text{in}}$ is passed on.
+% \spacer[0.3]
+% \centering
+% \footnotesize
+% \renewcommand{\arraystretch}{1.35}
+% \begin{tabular}{@{}lll@{}}
+% \toprule
+% Method & Rule at each ReLU & Passes signal if \\
+% \midrule
+% Gradient & $\delta^{\text{in}} = \I[z > 0] \cdot \delta^{\text{out}}$ & the unit was active \\
+% DeconvNet \citeref{ZEILER2014} & $\delta^{\text{in}} = \I[\delta^{\text{out}} > 0] \cdot \delta^{\text{out}}$ & the signal is positive \\
+% Guided Backprop & $\delta^{\text{in}} = \I[z > 0] \cdot \I[\delta^{\text{out}} > 0] \cdot \delta^{\text{out}}$ & both hold \\
+% \bottomrule
+% \end{tabular}
+% \spacer[0.4]
+% \raggedright
+% \textbf{Numbers} for four units: $\mathbf{z} = (1, -1, 2, 3)$, \ $\bm{\delta}^{\text{out}} = (-2, 3, 1, -1)$
+% \[\text{Gradient: } (-2, 0, 1, -1) \qquad \text{DeconvNet: } (0, 3, 1, 0) \qquad \text{Guided Backprop: } (0, 0, 1, 0)\]
+% \pause
+% \vspace{-0.6em}
+% \begin{itemizeS}
+% \item The modified rules give much sharper images, but the result is no longer the gradient of $\fc$. We test what it shows in the chunk on failure cases.
+% \end{itemizeS}
+% \end{framev}
+
+
+\begin{framev}[align=mid]{Summary: Gradient-Based Saliency}
+\begin{itemizeM}
+\item The gradient $\nabla_{\xv}\fc(\xv)$ measures local sensitivity: how the class score reacts to a small change of each input. It costs one backward pass.
+\item Gradient$\times$Input turns sensitivity into a contribution relative to the baseline $\mathbf{0}$. For a linear model it returns exactly $w_j x_j$.
+\item Both fail under saturation: a feature that moved the output into a flat region gets zero relevance, although removing it would change the prediction.
+\item SmoothGrad averages gradients over noisy copies of the input. It estimates the gradient of a smoothed score function and costs $n$ backward passes.
+%\item DeconvNet and Guided Backprop replace the ReLU backward rule. Their maps look sharp but are not gradients of the model.
+\end{itemizeM}
+\end{framev}
+
+
+\endlecture
+\end{document}

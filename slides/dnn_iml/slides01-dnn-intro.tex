@@ -1,0 +1,278 @@
+\documentclass[10pt,compress,t,notes=noshow, xcolor=table, handout]{beamer}
+
+\input{../../style/preamble}
+ \input{../../latex-math/basic-math}
+  \input{../../latex-math/basic-ml}
+\input{../../latex-math/ml-interpretable}
+
+% \usepackage{../../style/lmu-lecture}
+% =====================================================================
+%  Session-specific definitions (both modes)
+% =====================================================================
+\usepackage{amssymb}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\usepgfplotslibrary{fillbetween}
+\usetikzlibrary{arrows.meta,positioning,calc,fit,decorations.pathreplacing,shapes.geometric}
+ 
+% list environments: use the course versions if they exist
+\makeatletter
+\@ifundefined{itemizeM}{\newenvironment{itemizeM}{\begin{itemize}\setlength{\itemsep}{0.45em}}{\end{itemize}}}{}
+\@ifundefined{itemizeS}{\newenvironment{itemizeS}{\begin{itemize}\setlength{\itemsep}{0.15em}}{\end{itemize}}}{}
+\makeatother
+ 
+\definecolor{evblue}{HTML}{4D88FF}   % course logo blue
+\definecolor{evorange}{HTML}{D55E00} % second accent (colorblind-safe)
+\definecolor{evgray}{gray}{0.45}
+\hypersetup{colorlinks=true,urlcolor=evblue!70!black,linkcolor=black}
+ 
+% PD notation used today (consistent with the PD chunk of the course)
+\newcommand{\fpdtrue}[1]{f^{\,\text{true}}_{#1,PD}}  % DGP-PD (ground truth)
+\newcommand{\fpdbar}[1]{\bar{f}_{#1,PD}}             % learner-PD
+ 
+% ---------------------------------------------------------------------
+% Citations: \defref{KEY}{Short form}{URL}
+%   \citeref{KEY}  -> [Short form], linked
+%   \readbtn{KEY}  -> small linked button, for frame titles. Keys are
+%                     upper case so that upper-cased frame titles are safe.
+% ---------------------------------------------------------------------
+\makeatletter
+\newcommand{\defref}[3]{%
+  \@namedef{evref@lab@#1}{#2}%
+  \expandafter\edef\csname evref@url@#1\endcsname{\detokenize{#3}}}
+\newcommand{\citeref}[1]{%
+  \href{\csname evref@url@#1\endcsname}{[\csname evref@lab@#1\endcsname]}}
+\newcommand{\readbtn}[1]{%
+  \href{\csname evref@url@#1\endcsname}{\tikz[baseline=(rb.base)]
+    \node[fill=evblue!22,rounded corners=1.5pt,inner sep=1.6pt,
+          font=\tiny\normalfont\color{black}](rb){\csname evref@lab@#1\endcsname};}}
+\makeatother
+ 
+\newcommand{\ok}{{\color{evblue!80!black}$\checkmark$}}
+\newcommand{\okc}{{\color{evblue!80!black}($\checkmark$)}}
+\newcommand{\riskmark}{{\color{evorange}\textbf{!}}}
+ 
+% placeholder for a figure from a paper: [height]{what}{caption}{KEY}
+\newcommand{\figplaceholder}[4][0.4]{%
+  \begin{center}\fbox{\parbox[c][#1\textheight][c]{0.86\textwidth}{\centering
+    \textbf{Insert #2}\\[0.35em]{\scriptsize #3}\\[0.35em]{\scriptsize\citeref{#4}}}}\end{center}}
+ 
+% ---------------------------------------------------------------------
+% session-specific symbols (only defined if the course macros do not provide them)
+\providecommand{\av}{\mathbf{a}}   % activations of a layer
+\providecommand{\ev}{\mathbf{e}}   % token embedding
+\providecommand{\hv}{\mathbf{h}}   % hidden state
+\providecommand{\wv}{\mathbf{w}}   % weight vector
+\providecommand{\vv}{\mathbf{v}}   % concept activation vector
+\providecommand{\mv}{\mathbf{m}}   % constant input shift
+\newcommand{\xb}{\xv'}             % baseline (reference input)
+\newcommand{\fc}{\fh_c}            % class score (logit) of class c
+\newcommand{\relu}{\operatorname{ReLU}}
+\newcommand{\IG}{\mathrm{IG}}
+
+% ---------------------------------------------------------------------
+% References used in this session (all links retrieved while preparing)
+% ---------------------------------------------------------------------
+\defref{SIMONYAN2014}{Simonyan et al. 2014}{https://arxiv.org/abs/1312.6034}
+\defref{ZEILER2014}{Zeiler and Fergus 2014}{https://arxiv.org/abs/1311.2901}
+\defref{SPRINGENBERG2015}{Springenberg et al. 2015}{https://arxiv.org/abs/1412.6806}
+\defref{SHRIKUMAR2016}{Shrikumar et al. 2016}{https://arxiv.org/abs/1605.01713}
+\defref{SHRIKUMAR2017}{Shrikumar et al. 2017}{https://arxiv.org/abs/1704.02685}
+\defref{SMILKOV2017}{Smilkov et al. 2017}{https://arxiv.org/abs/1706.03825}
+\defref{SUNDARARAJAN2017}{Sundararajan et al. 2017}{https://arxiv.org/abs/1703.01365}
+\defref{SUNDARARAJAN2020}{Sundararajan and Najmi 2020}{https://proceedings.mlr.press/v119/sundararajan20b.html}
+\defref{STURMFELS2020}{Sturmfels et al. 2020}{https://distill.pub/2020/attribution-baselines}
+\defref{LUNDBERG2017}{Lundberg and Lee 2017}{https://arxiv.org/abs/1705.07874}
+\defref{RIBEIRO2016}{Ribeiro et al. 2016}{https://arxiv.org/abs/1602.04938}
+\defref{BACH2015}{Bach et al. 2015}{https://doi.org/10.1371/journal.pone.0130140}
+\defref{ANCONA2018}{Ancona et al. 2018}{https://arxiv.org/abs/1711.06104v4}
+\defref{ZHOU2016}{Zhou et al. 2016}{https://arxiv.org/abs/1512.04150}
+\defref{SELVARAJU2017}{Selvaraju et al. 2017}{https://arxiv.org/abs/1610.02391v4}
+\defref{LAPUSCHKIN2019}{Lapuschkin et al. 2019}{https://doi.org/10.1038/s41467-019-08987-4}
+\defref{LI2016A}{Li et al. 2016a}{https://aclanthology.org/N16-1082/}
+\defref{LI2016B}{Li et al. 2016b}{https://arxiv.org/abs/1612.08220}
+\defref{BAHDANAU2015}{Bahdanau et al. 2015}{https://arxiv.org/abs/1409.0473}
+\defref{JAIN2019}{Jain and Wallace 2019}{https://aclanthology.org/papers/N/N19/N19-1357/}
+\defref{WIEGREFFE2019}{Wiegreffe and Pinter 2019}{https://aclanthology.org/D19-1002/}
+\defref{JACOVI2020}{Jacovi and Goldberg 2020}{https://aclanthology.org/2020.acl-main.386}
+\defref{ADEBAYO2018}{Adebayo et al. 2018}{https://arxiv.org/abs/1810.03292v2}
+\defref{NIE2018}{Nie et al. 2018}{https://proceedings.mlr.press/v80/nie18a.html}
+\defref{KINDERMANS2019}{Kindermans et al. 2019}{https://arxiv.org/abs/1711.00867}
+\defref{HOOKER2019}{Hooker et al. 2019}{https://arxiv.org/abs/1806.10758v3}
+\defref{BILODEAU2024}{Bilodeau et al. 2024}{https://doi.org/10.1073/pnas.2304406120}
+\defref{KIM2018}{Kim et al. 2018}{https://proceedings.mlr.press/v80/kim18d.html}
+\defref{BAU2017}{Bau et al. 2017}{https://doi.org/10.1109/CVPR.2017.354}
+\defref{ALAIN2016}{Alain and Bengio 2016}{https://arxiv.org/abs/1610.01644}
+\defref{HEWITT2019}{Hewitt and Liang 2019}{https://aclanthology.org/D19-1275/}
+\defref{BELINKOV2022}{Belinkov 2022}{https://aclanthology.org/2022.cl-1.7/}
+\defref{OLAH2017}{Olah et al. 2017}{https://doi.org/10.23915/distill.00007}
+\defref{OLAH2020}{Olah et al. 2020}{https://distill.pub/2020/circuits/zoom-in/}
+\defref{KOH2020}{Koh et al. 2020}{https://proceedings.mlr.press/v119/koh20a.html}
+\defref{SAMEK2021}{Samek et al. 2021}{https://arxiv.org/abs/2003.07631v2}
+\defref{MOLNARPIXEL}{Molnar, iML book, Ch.~28}{https://christophm.github.io/interpretable-ml-book/pixel-attribution.html}
+\defref{MOLNARCONCEPTS}{Molnar, iML book, Ch.~29}{https://christophm.github.io/interpretable-ml-book/detecting-concepts.html}
+\defref{CAPTUM}{Captum library}{https://github.com/pytorch/captum}
+
+
+\title{Interpretable Machine Learning}
+% \author{LMU}
+%\institute{\href{https://compstat-lmu.github.io/lecture_iml/}{compstat-lmu.github.io/lecture\_iml}}
+
+\begin{document}
+
+\titlemeta{
+Interpretation of Deep Neural Networks
+}{
+What Changes with Deep Networks?
+}{
+plots/dnn_front.pdf
+}{
+\item Explain why model-agnostic methods fit images and text poorly
+\item Name what white-box access to a network adds
+\item Distinguish attribution, concept-based analysis, and feature visualization
+}
+
+%---------------------------------------------------------------
+% =====================================================================
+%  CHUNK 1 -- What changes with deep networks?          [approx. 7 min]
+%  Type: motivation, taxonomy, notation (no derivation: this chunk only
+%  sets up the problem; the mathematics starts in chunk 2)
+% =====================================================================
+
+
+
+\begin{framev}[align=mid]{Why Not Just LIME and SHAP?}
+\begin{itemizeS}
+\item A standard input of an ImageNet model has $224 \text{pixel} \cdot 224 \text{pixel} \cdot 3 \text{channel} = 150{,}528$ features.\\ A single pixel often has no meaning.
+\item LIME and KernelSHAP therefore perturb \emph{superpixels} or words \citeref{RIBEIRO2016} \citeref{LUNDBERG2017}:
+  the explanation depends on the segmentation, and gray patches are far from real images
+\item Each explanation needs many forward passes of a large network
+\end{itemizeS}
+\spacer[0.5]
+\centering
+\small
+\renewcommand{\arraystretch}{1.2}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.24\textwidth}>{\raggedright\arraybackslash}p{0.32\textwidth}>{\raggedright\arraybackslash}p{0.36\textwidth}@{}}
+\toprule
+ & Model-agnostic (LIME, SHAP) & Network-specific (in this and the upcoming videos) \\
+\midrule
+Access to the model & predictions only & weights, gradients, activations \\
+Features & superpixels, words & pixels, embedding dimensions, units \\
+Cost per explanation & hundreds to thousands of forward passes & one to a few hundred backward passes \\
+\bottomrule
+\end{tabular}
+\end{framev}
+
+
+\begin{framev}[align=mid]{What White-Box Access Adds}
+\centering
+\begin{tikzpicture}[
+  box/.style={draw, rounded corners, thick, minimum height=0.85cm, minimum width=1.35cm, align=center, font=\small, inner sep=3pt},
+  arr/.style={-{Stealth[length=2mm]}, thick}]
+  \node[box] (x) at (0,0) {Input\\$\xv$};
+  \node[box] (l1) at (2.2,0) {Layer\\$1$};
+  \node (d1) at (3.55,0) {$\cdots$};
+  \node[box, fill=evorange!15] (ll) at (4.9,0) {Layer $l$\\$\av^{(l)}(\xv)$};
+  \node (d2) at (6.3,0) {$\cdots$};
+  \node[box, fill=evblue!12] (f) at (7.9,0) {Scores\\$\fh(\xv) \in \R^g$};
+  \node[box] (s) at (10.3,0) {Softmax\\$\pikxh[c]$};
+  \draw[arr] (x) -- (l1); \draw[arr] (l1) -- (d1); \draw[arr] (d1) -- (ll);
+  \draw[arr] (ll) -- (d2); \draw[arr] (d2) -- (f); \draw[arr] (f) -- (s);
+  \draw[arr, evblue, very thick] (f.south) -- ++(0,-0.75) -| node[pos=0.25, below, font=\scriptsize] {backward pass: $\nabla_{\xv}\,\fc(\xv)$} (x.south);
+  \draw[arr, evorange, very thick] (ll.north) -- ++(0,0.6) node[above, font=\scriptsize] {read or change activations};
+\end{tikzpicture}
+\spacer[0.6]
+\raggedright
+\begin{itemizeM}
+\item \textbf{Gradients:} one backward pass gives $\partial \fc / \partial x_j$ for all $p$ input features at once
+\item \textbf{Activations:} every layer is a representation $\av^{(l)}(\xv)$ that we can inspect
+\item \textbf{Structure:} we know the computation graph and can change its backward rules
+\end{itemizeM}
+\end{framev}
+
+
+% top-aligned text box for the three-question diagram
+\newcommand{\qbox}[1]{\parbox[t][3.55cm][t]{3.15cm}{\raggedright\small #1}}
+\begin{framev}[align=mid]{Three Questions We Can Ask}
+\centering
+\begin{tikzpicture}[
+  q/.style={draw, rounded corners, thick, inner sep=4pt, anchor=north}]
+  \node[q, fill=evblue!12] (a) at (0,0) {\qbox{\textbf{Attribution}\\[0.3em]
+    \emph{Which input features drive the score $\fc(\xv)$?}\\[0.4em]
+    {\footnotesize Local, one input $\xv$\\ Output: heatmap over pixels or tokens}}};
+  \node[q, fill=evorange!12] (b) at (3.72,0) {\qbox{\textbf{Concepts}\\[0.3em]
+    \emph{What does layer $l$ encode, and does class $c$ use it?}\\[0.4em]
+    {\footnotesize Global, a set of inputs\\ Output: score per concept}}};
+  \node[q] (c) at (7.44,0) {\qbox{\textbf{Feature visualization}\\[0.3em]
+    \emph{Which input excites unit $k$ the most?}\\[0.4em]
+    {\footnotesize Global, no data needed\\ Output: a synthetic input}}};
+\end{tikzpicture}
+\spacer[0.5]
+\raggedright
+\begin{itemizeS}
+\item All three explain the \emph{model}. Whether the model is right about the world is a separate question, as in the evaluation session.
+\end{itemizeS}
+\end{framev}
+
+
+\begin{framev}[align=mid]{Notation and the Attribution Problem}
+\begin{definition}
+Let $\fh: \R^p \to \R^g$ be a trained network and $\fc(\xv)$ its score for class $c$.
+An \textbf{attribution method} maps $\xv$, (and for some methods a baseline $\xb$,) to a vector
+$\mathbf{R}(\xv) \in \R^p$. The entry $R_j(\xv)$ is the \emph{relevance} of input feature $j$ for $\fc(\xv)$.
+\end{definition}
+\spacer[0.2]
+\small
+\renewcommand{\arraystretch}{1.12}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.2\textwidth}>{\raggedright\arraybackslash}p{0.75\textwidth}@{}}
+\toprule
+Symbol & Meaning \\
+\midrule
+$\xv \in \R^p$ & input; image: $p = H \cdot W \cdot C$ pixel values;\\ & text:  $T$ tokens with $d$ embedding dimensions each \\
+$\fc(\xv)$ & class score (logit) \emph{before} the softmax, which couples all classes and saturates \\
+$\xb$ & baseline: a reference input that stands for ``no signal'', e.g., a black image \\
+$\av^{(l)}$, $\mathbf{z}^{(l)}$ & activations and pre-activations of layer $l$, with $\av^{(l)} = \sigma(\mathbf{z}^{(l)})$,\\ &  e.g., $\sigma = \relu$ \\
+\bottomrule
+\end{tabular}
+\spacer[0.3]
+Nothing is random here: $\fh$ and $\xv$ are fixed. (The only stochastic attribution method today is SmoothGrad.)
+\end{framev}
+
+
+\begin{framev}[align=mid]{Why It Matters: Clever Hans Predictors \readbtn{LAPUSCHKIN2019}}
+\splitVTT[0.5]{
+\spacer[0]
+\begin{itemizeM}
+\item A Fisher vector classifier on PASCAL VOC detects ``horse'' with high test accuracy
+\item Relevance heatmaps show where it looks: at a \emph{source tag} in the lower left corner, which appears mainly on horse images
+\item Without the tag the horse is missed. With the tag, a car image is classified as ``horse''.
+\item Test accuracy cannot reveal this strategy. An attribution map can.
+\end{itemizeM}
+}{
+\spacer[0]
+\includegraphics[width=1.0\textwidth]{slides/dnn_iml/images/clever_hans.png}
+}
+\spacer[0.2]
+\begin{block}{Use case}
+Attribution maps are debugging tools first: they show what a network uses, including what it should not use.
+\end{block}
+\end{framev}
+
+
+\begin{framev}[align=mid]{Summary: What Changes?}
+\begin{itemizeM}
+\item Images and text have many low-level features without individual meaning. Model-agnostic methods must group and perturb them, which is costly and depends on the grouping.
+\item A network gives us more than predictions: gradients for all inputs in one backward pass, activations of every layer, and a known computation graph.
+\item We ask three questions in this module's videos: 
+\begin{enumerate}
+    \item which inputs drive a prediction (attribution)
+    \item which concepts a layer encodes and a class uses (concepts)
+    \item and what a unit responds to (feature visualization)
+\end{enumerate}
+\item An attribution method returns one relevance value $R_j(\xv)$ per input feature for a class score $\fc(\xv)$. Some methods need a baseline $\xb$ that represents ``no signal''.
+\end{itemizeM}
+\end{framev}
+
+
+\endlecture
+\end{document}
