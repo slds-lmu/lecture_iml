@@ -29,7 +29,7 @@ release). The course website (`slds-lmu/iml`) links these files, so renaming or 
 matching change in the website repository.
 
 State after the slidemk migration (2026-12): the PDFs here are the ones that were published before the migration,
-moved to these names with their content unchanged; many are older than their sources, and 22 decks have no PDF here
+moved to these names with their content unchanged; many are older than their sources, and 29 decks have no PDF here
 yet. After reviewing fresh builds, the lecturers publish them with `slidemk --release`.
 
 Where the old folder held several PDFs of a deck, the `_2023` version the course website links was kept (for
