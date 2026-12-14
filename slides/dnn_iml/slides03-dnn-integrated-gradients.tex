@@ -1,0 +1,368 @@
+\documentclass[10pt,compress,t,notes=noshow, xcolor=table, handout]{beamer}
+
+\input{../../style/preamble}
+ \input{../../latex-math/basic-math}
+  \input{../../latex-math/basic-ml}
+\input{../../latex-math/ml-interpretable}
+
+% \usepackage{../../style/lmu-lecture}
+% =====================================================================
+%  Session-specific definitions (both modes)
+% =====================================================================
+\usepackage{amssymb}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\usepgfplotslibrary{fillbetween}
+\usetikzlibrary{arrows.meta,positioning,calc,fit,decorations.pathreplacing,shapes.geometric}
+ 
+% list environments: use the course versions if they exist
+\makeatletter
+\@ifundefined{itemizeM}{\newenvironment{itemizeM}{\begin{itemize}\setlength{\itemsep}{0.45em}}{\end{itemize}}}{}
+\@ifundefined{itemizeS}{\newenvironment{itemizeS}{\begin{itemize}\setlength{\itemsep}{0.15em}}{\end{itemize}}}{}
+\makeatother
+ 
+\definecolor{evblue}{HTML}{4D88FF}   % course logo blue
+\definecolor{evorange}{HTML}{D55E00} % second accent (colorblind-safe)
+\definecolor{evgray}{gray}{0.45}
+\hypersetup{colorlinks=true,urlcolor=evblue!70!black,linkcolor=black}
+ 
+% PD notation used today (consistent with the PD chunk of the course)
+\newcommand{\fpdtrue}[1]{f^{\,\text{true}}_{#1,PD}}  % DGP-PD (ground truth)
+\newcommand{\fpdbar}[1]{\bar{f}_{#1,PD}}             % learner-PD
+ 
+% ---------------------------------------------------------------------
+% Citations: \defref{KEY}{Short form}{URL}
+%   \citeref{KEY}  -> [Short form], linked
+%   \readbtn{KEY}  -> small linked button, for frame titles. Keys are
+%                     upper case so that upper-cased frame titles are safe.
+% ---------------------------------------------------------------------
+\makeatletter
+\newcommand{\defref}[3]{%
+  \@namedef{evref@lab@#1}{#2}%
+  \expandafter\edef\csname evref@url@#1\endcsname{\detokenize{#3}}}
+\newcommand{\citeref}[1]{%
+  \href{\csname evref@url@#1\endcsname}{[\csname evref@lab@#1\endcsname]}}
+\newcommand{\readbtn}[1]{%
+  \href{\csname evref@url@#1\endcsname}{\tikz[baseline=(rb.base)]
+    \node[fill=evblue!22,rounded corners=1.5pt,inner sep=1.6pt,
+          font=\tiny\normalfont\color{black}](rb){\csname evref@lab@#1\endcsname};}}
+\makeatother
+ 
+\newcommand{\ok}{{\color{evblue!80!black}$\checkmark$}}
+\newcommand{\okc}{{\color{evblue!80!black}($\checkmark$)}}
+\newcommand{\riskmark}{{\color{evorange}\textbf{!}}}
+ 
+% placeholder for a figure from a paper: [height]{what}{caption}{KEY}
+\newcommand{\figplaceholder}[4][0.4]{%
+  \begin{center}\fbox{\parbox[c][#1\textheight][c]{0.86\textwidth}{\centering
+    \textbf{Insert #2}\\[0.35em]{\scriptsize #3}\\[0.35em]{\scriptsize\citeref{#4}}}}\end{center}}
+ 
+% ---------------------------------------------------------------------
+% session-specific symbols (only defined if the course macros do not provide them)
+\providecommand{\av}{\mathbf{a}}   % activations of a layer
+\providecommand{\ev}{\mathbf{e}}   % token embedding
+\providecommand{\hv}{\mathbf{h}}   % hidden state
+\providecommand{\wv}{\mathbf{w}}   % weight vector
+\providecommand{\vv}{\mathbf{v}}   % concept activation vector
+\providecommand{\mv}{\mathbf{m}}   % constant input shift
+\newcommand{\xb}{\xv'}             % baseline (reference input)
+\newcommand{\fc}{\fh_c}            % class score (logit) of class c
+\newcommand{\relu}{\operatorname{ReLU}}
+\newcommand{\IG}{\mathrm{IG}}
+
+% ---------------------------------------------------------------------
+% References used in this session (all links retrieved while preparing)
+% ---------------------------------------------------------------------
+\defref{SIMONYAN2014}{Simonyan et al. 2014}{https://arxiv.org/abs/1312.6034}
+\defref{ZEILER2014}{Zeiler and Fergus 2014}{https://arxiv.org/abs/1311.2901}
+\defref{SPRINGENBERG2015}{Springenberg et al. 2015}{https://arxiv.org/abs/1412.6806}
+\defref{SHRIKUMAR2016}{Shrikumar et al. 2016}{https://arxiv.org/abs/1605.01713}
+\defref{SHRIKUMAR2017}{Shrikumar et al. 2017}{https://arxiv.org/abs/1704.02685}
+\defref{SMILKOV2017}{Smilkov et al. 2017}{https://arxiv.org/abs/1706.03825}
+\defref{SUNDARARAJAN2017}{Sundararajan et al. 2017}{https://arxiv.org/abs/1703.01365}
+\defref{SUNDARARAJAN2020}{Sundararajan and Najmi 2020}{https://proceedings.mlr.press/v119/sundararajan20b.html}
+\defref{STURMFELS2020}{Sturmfels et al. 2020}{https://distill.pub/2020/attribution-baselines}
+\defref{LUNDBERG2017}{Lundberg and Lee 2017}{https://arxiv.org/abs/1705.07874}
+\defref{RIBEIRO2016}{Ribeiro et al. 2016}{https://arxiv.org/abs/1602.04938}
+\defref{BACH2015}{Bach et al. 2015}{https://doi.org/10.1371/journal.pone.0130140}
+\defref{ANCONA2018}{Ancona et al. 2018}{https://arxiv.org/abs/1711.06104v4}
+\defref{ZHOU2016}{Zhou et al. 2016}{https://arxiv.org/abs/1512.04150}
+\defref{SELVARAJU2017}{Selvaraju et al. 2017}{https://arxiv.org/abs/1610.02391v4}
+\defref{LAPUSCHKIN2019}{Lapuschkin et al. 2019}{https://doi.org/10.1038/s41467-019-08987-4}
+\defref{LI2016A}{Li et al. 2016a}{https://aclanthology.org/N16-1082/}
+\defref{LI2016B}{Li et al. 2016b}{https://arxiv.org/abs/1612.08220}
+\defref{BAHDANAU2015}{Bahdanau et al. 2015}{https://arxiv.org/abs/1409.0473}
+\defref{JAIN2019}{Jain and Wallace 2019}{https://aclanthology.org/papers/N/N19/N19-1357/}
+\defref{WIEGREFFE2019}{Wiegreffe and Pinter 2019}{https://aclanthology.org/D19-1002/}
+\defref{JACOVI2020}{Jacovi and Goldberg 2020}{https://aclanthology.org/2020.acl-main.386}
+\defref{ADEBAYO2018}{Adebayo et al. 2018}{https://arxiv.org/abs/1810.03292v2}
+\defref{NIE2018}{Nie et al. 2018}{https://proceedings.mlr.press/v80/nie18a.html}
+\defref{KINDERMANS2019}{Kindermans et al. 2019}{https://arxiv.org/abs/1711.00867}
+\defref{HOOKER2019}{Hooker et al. 2019}{https://arxiv.org/abs/1806.10758v3}
+\defref{BILODEAU2024}{Bilodeau et al. 2024}{https://doi.org/10.1073/pnas.2304406120}
+\defref{KIM2018}{Kim et al. 2018}{https://proceedings.mlr.press/v80/kim18d.html}
+\defref{BAU2017}{Bau et al. 2017}{https://doi.org/10.1109/CVPR.2017.354}
+\defref{ALAIN2016}{Alain and Bengio 2016}{https://arxiv.org/abs/1610.01644}
+\defref{HEWITT2019}{Hewitt and Liang 2019}{https://aclanthology.org/D19-1275/}
+\defref{BELINKOV2022}{Belinkov 2022}{https://aclanthology.org/2022.cl-1.7/}
+\defref{OLAH2017}{Olah et al. 2017}{https://doi.org/10.23915/distill.00007}
+\defref{OLAH2020}{Olah et al. 2020}{https://distill.pub/2020/circuits/zoom-in/}
+\defref{KOH2020}{Koh et al. 2020}{https://proceedings.mlr.press/v119/koh20a.html}
+\defref{SAMEK2021}{Samek et al. 2021}{https://arxiv.org/abs/2003.07631v2}
+\defref{MOLNARPIXEL}{Molnar, iML book, Ch.~28}{https://christophm.github.io/interpretable-ml-book/pixel-attribution.html}
+\defref{MOLNARCONCEPTS}{Molnar, iML book, Ch.~29}{https://christophm.github.io/interpretable-ml-book/detecting-concepts.html}
+\defref{CAPTUM}{Captum library}{https://github.com/pytorch/captum}
+
+
+\title{Interpretable Machine Learning}
+% \author{LMU}
+%\institute{\href{https://compstat-lmu.github.io/lecture_iml/}{compstat-lmu.github.io/lecture\_iml}}
+
+\begin{document}
+
+\titlemeta{
+Interpretation of Deep Neural Networks
+}{
+Integrated Gradients
+}{
+plots/dnn_front.pdf
+}{
+\item State the axioms sensitivity, implementation invariance, and completeness
+\item Define Integrated Gradients and derive its completeness
+\item Approximate the integral and check the result numerically
+\item Explain the role of the baseline and the relation to Shapley values
+}
+
+%---------------------------------------------------------------
+% =====================================================================
+%  CHUNK 3 -- Integrated Gradients                     [approx. 14 min]
+%  Type: formal core, the one derivation of the session, worked example
+%  (the Shapley slide can be dropped if time is short: -2 min)
+% =====================================================================
+
+
+\begin{framev}[align=mid]{What Should an Attribution Satisfy? \readbtn{SUNDARARAJAN2017}}
+Attribution is relative: relevance explains the step from a baseline $\xb$ to the input $\xv$.
+\begin{definition}
+\begin{itemizeM}
+\item \textbf{Sensitivity axiom:} if $\xv$ and $\xb$ differ in one feature only and $\fc(\xv) \neq \fc(\xb)$, then this feature gets nonzero relevance.
+\item \textbf{Implementation invariance:} two networks that compute the same function get the same attributions.
+\item \textbf{Completeness:} $\sum_{j=1}^{p} R_j(\xv) = \fc(\xv) - \fc(\xb)$.
+\end{itemizeM}
+\end{definition}
+\centering
+\small
+\renewcommand{\arraystretch}{1.1}
+\begin{tabular}{@{}ll@{}}
+\toprule
+Method & Violates \\
+\midrule
+Gradient & sensitivity axiom \\
+Gradient$\times$Input & sensitivity axiom (our saturation example) \\
+Integrated Gradients & none of the three \\
+\bottomrule
+\end{tabular}\\[0.3em]
+\raggedright
+{\scriptsize The sensitivity \emph{axiom} is not the local sensitivity that a gradient measures. The methods in the first two rows are not complete either.}
+\end{framev}
+
+
+\begin{framev}[align=mid]{Integrated Gradients: Definition \readbtn{SUNDARARAJAN2017}}
+\begin{definition}
+For input $\xv$, baseline $\xb$, and feature $j$:
+\vspace{-0.4em}
+\[\IG_j(\xv) = (x_j - x'_j) \cdot \int_{0}^{1} \frac{\partial \fc}{\partial x_j}\big(\xb + \alpha\,(\xv - \xb)\big)\, d\alpha\]
+\end{definition}
+\splitVTT[0.52]{
+\spacer[0]
+\begin{itemizeM}
+\item Walk on the straight line from $\xb$ to $\xv$
+\item Average the gradient along the way
+\item Scale by the distance $x_j - x'_j$
+\item Needs gradients only: no change to the network
+\item Assumption: $\fc$ is continuous and differentiable almost everywhere, as ReLU networks are
+\end{itemizeM}
+}{
+\spacer[0]
+\centering
+\begin{tikzpicture}[scale=0.92]
+  \begin{scope}
+    \clip (0,0) rectangle (4.3,2.9);
+    \foreach \r in {1.2,2.0,2.8,3.6,4.4} \draw[evgray!45, thin] (4.6,0.2) circle (\r);
+  \end{scope}
+  \draw[-{Stealth[length=1.6mm]}] (0,0) -- (4.4,0) node[below left, font=\scriptsize] {$x_1$};
+  \draw[-{Stealth[length=1.6mm]}] (0,0) -- (0,3.0) node[below left, font=\scriptsize] {$x_2$};
+  \coordinate (b) at (0.55,0.45); \coordinate (x) at (3.75,2.45);
+  \draw[very thick, evblue] (b) -- (x);
+  \draw[-{Stealth[length=1.5mm]}, thick, evorange] ($(b)!0.2!(x)$) -- ++(0.74,-0.14);
+  \draw[-{Stealth[length=1.5mm]}, thick, evorange] ($(b)!0.4!(x)$) -- ++(0.56,-0.21);
+  \draw[-{Stealth[length=1.5mm]}, thick, evorange] ($(b)!0.6!(x)$) -- ++(0.35,-0.24);
+  \draw[-{Stealth[length=1.5mm]}, thick, evorange] ($(b)!0.8!(x)$) -- ++(0.13,-0.16);
+  \foreach \t in {0.2,0.4,0.6,0.8} \fill[evblue] ($(b)!\t!(x)$) circle (1.3pt);
+  \fill[black] (b) circle (1.6pt) node[below right, font=\scriptsize] {$\xb$};
+  \fill[black] (x) circle (1.6pt) node[above left, font=\scriptsize] {$\xv$};
+  \node[font=\tiny, evorange, align=left, fill=white, inner sep=1pt] at (1.25,2.35) {gradients (orange)\\shrink near $\xv$:\\saturation};
+\end{tikzpicture}\\
+{\tiny gray: level sets of $\fc$, blue: path, orange: gradients}
+}
+\end{framev}
+
+
+\begin{framev}[align=mid]{Derivation: Completeness}
+Path $\gamma(\alpha) = \xb + \alpha(\xv - \xb)$ and $g(\alpha) = \fc(\gamma(\alpha))$ for $\alpha \in [0,1]$.
+\begin{align*}
+\fc(\xv) - \fc(\xb) &= g(1) - g(0) = \int_0^1 g'(\alpha)\, d\alpha & &{\scriptstyle\text{fundamental theorem}}\\
+\uncover<2->{&= \int_0^1 \sum_{j=1}^{p} \frac{\partial \fc}{\partial x_j}\big(\gamma(\alpha)\big) \cdot (x_j - x'_j)\, d\alpha & &{\scriptstyle\text{chain rule}}}\\
+\uncover<3->{&= \sum_{j=1}^{p} (x_j - x'_j) \int_0^1 \frac{\partial \fc}{\partial x_j}\big(\gamma(\alpha)\big)\, d\alpha & &{\scriptstyle\text{linearity}}}\\
+\uncover<4->{&= \sum_{j=1}^{p} \IG_j(\xv)}
+\end{align*}
+\uncover<5->{%
+\begin{block}{Consequences}
+\begin{itemizeS}
+\item Completeness $\Rightarrow$ sensitivity: if only feature $j$ differs, then $\IG_j(\xv) = \fc(\xv) - \fc(\xb) \neq 0$
+\item $\IG$ uses only values of $\partial \fc / \partial x_j$, a property of the function $\Rightarrow$ implementation invariance
+\end{itemizeS}
+\end{block}}
+\end{framev}
+
+
+\begin{framev}[align=mid]{Worked Example: Repairing Saturation}
+\splitVTT[0.47]{
+\spacer[0]
+\small
+\textbf{Same network:} $\fh(x) = 1 - \relu(1 - x)$,\\ baseline $x' = 0$, input $x = 2$\par
+\spacer[0.3]
+Path $\gamma(\alpha) = 2\alpha$, gradient on the path:
+\[\frac{\partial \fh}{\partial x}(2\alpha) = \begin{cases} 1 & \alpha < 0.5\\ 0 & \alpha > 0.5\end{cases}\]
+\textbf{Exact:}
+\vspace{-0.4em}
+\begin{align*}
+\IG(2) &= (2 - 0) \cdot \int_0^1 \I[\alpha < 0.5]\, d\alpha\\
+&= 2 \cdot 0.5 = 1
+\end{align*}
+}{
+\spacer[0]
+\pause
+\small
+\textbf{Riemann sum} with $m$ steps:
+\[\IG(2) \approx 2 \cdot \frac{1}{m} \sum_{k=1}^{m} \frac{\partial \fh}{\partial x}\Big(\frac{2k}{m}\Big)\]
+\centering
+\footnotesize
+\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{@{}rcl@{}}
+\toprule
+$m$ & steps with gradient $1$ & estimate \\
+\midrule
+$5$ & $2$ & $2 \cdot 2/5 = 0.800$ \\
+$25$ & $12$ & $2 \cdot 12/25 = 0.960$ \\
+$125$ & $62$ & $2 \cdot 62/125 = 0.992$ \\
+\bottomrule
+\end{tabular}
+}
+\spacer[0.1]
+\pause
+\begin{block}{Reading}
+$\IG(2) = 1 = \fh(2) - \fh(0)$: completeness holds, and the feature that the gradient missed gets all the relevance.
+\end{block}
+\end{framev}
+
+
+\begin{framev}[align=mid]{Computing It in Practice}
+\[\IG_j(\xv) \approx (x_j - x'_j) \cdot \frac{1}{m} \sum_{k=1}^{m} \frac{\partial \fc}{\partial x_j}\Big(\xb + \tfrac{k}{m}(\xv - \xb)\Big)\]
+\splitVTT[0.52]{
+\spacer[0]
+\begin{itemizeS}
+\item Cost: $m$ backward passes, run as one batch
+\item The authors report that 20 to 300 steps are usually enough \citeref{SUNDARARAJAN2017}
+\item Built-in check: compare $\sum_j \IG_j(\xv)$ with $\fc(\xv) - \fc(\xb)$ and increase $m$ if the gap is large
+\end{itemizeS}
+\spacer[0.3]
+\small
+\textbf{Digits network}, 200 test images, zero baseline:
+\begin{itemizeS}
+\item $m = 1$ is Gradient$\times$Input: median gap $3.9\%$, 90\% quantile $10\%$
+\item $m = 20$: median gap $0.7\%$
+\end{itemizeS}
+}{
+\spacer[0]
+\centering
+\includegraphics[width=\linewidth]{plots/dnn_ig_convergence.pdf}\\
+{\tiny relative gap $|\sum_j \IG_j - \Delta| / |\Delta|$ with $\Delta = \fc(\xv) - \fc(\xb)$}
+}
+\end{framev}
+
+
+\begin{framev}[align=mid]{The Baseline Is Part of the Question \readbtn{STURMFELS2020}}
+\splitVTT[0.5]{
+\spacer[0]
+\begin{itemizeM}
+\item $\IG$ explains $\fc(\xv) - \fc(\xb)$: a different $\xb$ is a different question
+\item Proposed defaults: black image (all pixels $0$), all-zero embedding for text \citeref{SUNDARARAJAN2017}
+\item Zero baseline: $x_j - x'_j = 0$ for pixels with value $0$, so they \emph{never} get relevance, even if their emptiness is the evidence
+\item Alternatives: blurred image, noise, or an average over many baselines from the data
+\end{itemizeM}
+}{
+\spacer[0]
+\centering
+\includegraphics[width=\linewidth]{plots/dnn_ig_baselines.pdf}\\
+{\tiny digits network, $m = 100$: the same predictions, three baselines, three maps. In this data set, $0$ is an empty pixel and $1$ is full ink.}
+}
+\end{framev}
+
+
+\begin{framev}[align=mid]{Relation to Shapley Values \readbtn{SUNDARARAJAN2020}}
+\splitVTT[0.63]{
+\spacer[0]
+\small
+Both distribute $\fc(\xv) - \fc(\xb)$ over the features.
+\begin{itemizeS}
+\item Shapley: switch features from $\xb$ to $\xv$ one at a time, average over all orderings
+\item $\IG$: move all features at once on the straight line, the Aumann-Shapley method of cost sharing
+\end{itemizeS}
+\spacer[0.2]
+\textbf{Example:} $\fh(\xv) = \min(x_1, x_2)$, $\xb = (0,0)$, $\xv = (1,3)$
+\begin{itemizeS}
+\item Shapley: a feature adds $1$ if it is switched second and $0$ if first $\Rightarrow (0.5,\ 0.5)$
+\item $\IG$: on the path $(\alpha, 3\alpha)$ we have $\fh = x_1$, so the gradient is $(1, 0)$ $\Rightarrow (1,\ 0)$
+\end{itemizeS}
+}{
+\spacer[0]
+\centering
+\begin{tikzpicture}[scale=0.8]
+  \coordinate (a) at (0,0); \coordinate (b) at (2.6,0); \coordinate (c) at (0,2.6); \coordinate (d) at (2.6,2.6);
+  \draw[very thick, evorange, -{Stealth[length=2mm]}] (a) -- (b); \draw[very thick, evorange, -{Stealth[length=2mm]}] (b) -- (d);
+  \draw[very thick, evorange, dashed, -{Stealth[length=2mm]}] (a) -- (c); \draw[very thick, evorange, dashed, -{Stealth[length=2mm]}] (c) -- (d);
+  \draw[very thick, evblue, -{Stealth[length=2mm]}] (a) -- (d);
+  \foreach \p in {a,b,c,d} \fill (\p) circle (1.7pt);
+  \node[font=\scriptsize, below] at (a) {$\xb$: $0$};
+  \node[font=\scriptsize, below] at (b) {$(1,0)$: $0$};
+  \node[font=\scriptsize, above] at (c) {$(0,3)$: $0$};
+  \node[font=\scriptsize, above] at (d) {$\xv$: $1$};
+  \node[font=\tiny, evblue, rotate=45, above] at (1.3,1.3) {IG path};
+\end{tikzpicture}\\
+{\tiny corners: input and value of $\fh$;\\ orange: the two Shapley orderings}
+}
+\spacer[0.1]
+\pause
+\begin{itemizeS}
+\item Both answers are complete and sum to $1$. They differ in how they share an interaction.
+\item Cost: exact Shapley values need $2^p$ evaluations, $\IG$ needs $m$ gradients for any $p$
+\item Among all path methods, $\IG$ is the only one that treats symmetric features equally \citeref{SUNDARARAJAN2017}
+\end{itemizeS}
+\end{framev}
+
+
+\begin{framev}[align=mid]{Summary: Integrated Gradients}
+\begin{itemizeM}
+\item Attribution can be judged by axioms. E.g., vanilla gradients violate the sensitivity axiom
+\item Integrated Gradients multiplies $x_j - x'_j$ with the gradient averaged over the straight path from the baseline $\xb$ to the input $\xv$.
+\item By the fundamental theorem of calculus the attributions sum to $\fc(\xv) - \fc(\xb)$. This completeness repairs the saturation problem.
+\item In practice the integral is a Riemann sum over $m$ gradients. The completeness gap is a free convergence check.
+\item The baseline defines the question. A zero baseline can never give relevance to pixels with value zero.
+\item Integrated Gradients and Shapley values both satisfy completeness, but share interactions differently.
+\end{itemizeM}
+\end{framev}
+
+
+\endlecture
+\end{document}

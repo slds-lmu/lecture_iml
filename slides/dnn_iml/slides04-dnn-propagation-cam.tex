@@ -1,0 +1,312 @@
+\documentclass[10pt,compress,t,notes=noshow, xcolor=table, handout]{beamer}
+
+\input{../../style/preamble}
+ \input{../../latex-math/basic-math}
+  \input{../../latex-math/basic-ml}
+\input{../../latex-math/ml-interpretable}
+
+% \usepackage{../../style/lmu-lecture}
+% =====================================================================
+%  Session-specific definitions (both modes)
+% =====================================================================
+\usepackage{amssymb}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\usepgfplotslibrary{fillbetween}
+\usetikzlibrary{arrows.meta,positioning,calc,fit,decorations.pathreplacing,shapes.geometric}
+ 
+% list environments: use the course versions if they exist
+\makeatletter
+\@ifundefined{itemizeM}{\newenvironment{itemizeM}{\begin{itemize}\setlength{\itemsep}{0.45em}}{\end{itemize}}}{}
+\@ifundefined{itemizeS}{\newenvironment{itemizeS}{\begin{itemize}\setlength{\itemsep}{0.15em}}{\end{itemize}}}{}
+\makeatother
+ 
+\definecolor{evblue}{HTML}{4D88FF}   % course logo blue
+\definecolor{evorange}{HTML}{D55E00} % second accent (colorblind-safe)
+\definecolor{evgray}{gray}{0.45}
+\hypersetup{colorlinks=true,urlcolor=evblue!70!black,linkcolor=black}
+ 
+% PD notation used today (consistent with the PD chunk of the course)
+\newcommand{\fpdtrue}[1]{f^{\,\text{true}}_{#1,PD}}  % DGP-PD (ground truth)
+\newcommand{\fpdbar}[1]{\bar{f}_{#1,PD}}             % learner-PD
+ 
+% ---------------------------------------------------------------------
+% Citations: \defref{KEY}{Short form}{URL}
+%   \citeref{KEY}  -> [Short form], linked
+%   \readbtn{KEY}  -> small linked button, for frame titles. Keys are
+%                     upper case so that upper-cased frame titles are safe.
+% ---------------------------------------------------------------------
+\makeatletter
+\newcommand{\defref}[3]{%
+  \@namedef{evref@lab@#1}{#2}%
+  \expandafter\edef\csname evref@url@#1\endcsname{\detokenize{#3}}}
+\newcommand{\citeref}[1]{%
+  \href{\csname evref@url@#1\endcsname}{[\csname evref@lab@#1\endcsname]}}
+\newcommand{\readbtn}[1]{%
+  \href{\csname evref@url@#1\endcsname}{\tikz[baseline=(rb.base)]
+    \node[fill=evblue!22,rounded corners=1.5pt,inner sep=1.6pt,
+          font=\tiny\normalfont\color{black}](rb){\csname evref@lab@#1\endcsname};}}
+\makeatother
+ 
+\newcommand{\ok}{{\color{evblue!80!black}$\checkmark$}}
+\newcommand{\okc}{{\color{evblue!80!black}($\checkmark$)}}
+\newcommand{\riskmark}{{\color{evorange}\textbf{!}}}
+ 
+% placeholder for a figure from a paper: [height]{what}{caption}{KEY}
+\newcommand{\figplaceholder}[4][0.4]{%
+  \begin{center}\fbox{\parbox[c][#1\textheight][c]{0.86\textwidth}{\centering
+    \textbf{Insert #2}\\[0.35em]{\scriptsize #3}\\[0.35em]{\scriptsize\citeref{#4}}}}\end{center}}
+ 
+% ---------------------------------------------------------------------
+% session-specific symbols (only defined if the course macros do not provide them)
+\providecommand{\av}{\mathbf{a}}   % activations of a layer
+\providecommand{\ev}{\mathbf{e}}   % token embedding
+\providecommand{\hv}{\mathbf{h}}   % hidden state
+\providecommand{\wv}{\mathbf{w}}   % weight vector
+\providecommand{\vv}{\mathbf{v}}   % concept activation vector
+\providecommand{\mv}{\mathbf{m}}   % constant input shift
+\newcommand{\xb}{\xv'}             % baseline (reference input)
+\newcommand{\fc}{\fh_c}            % class score (logit) of class c
+\newcommand{\relu}{\operatorname{ReLU}}
+\newcommand{\IG}{\mathrm{IG}}
+
+% ---------------------------------------------------------------------
+% References used in this session (all links retrieved while preparing)
+% ---------------------------------------------------------------------
+\defref{SIMONYAN2014}{Simonyan et al. 2014}{https://arxiv.org/abs/1312.6034}
+\defref{ZEILER2014}{Zeiler and Fergus 2014}{https://arxiv.org/abs/1311.2901}
+\defref{SPRINGENBERG2015}{Springenberg et al. 2015}{https://arxiv.org/abs/1412.6806}
+\defref{SHRIKUMAR2016}{Shrikumar et al. 2016}{https://arxiv.org/abs/1605.01713}
+\defref{SHRIKUMAR2017}{Shrikumar et al. 2017}{https://arxiv.org/abs/1704.02685}
+\defref{SMILKOV2017}{Smilkov et al. 2017}{https://arxiv.org/abs/1706.03825}
+\defref{SUNDARARAJAN2017}{Sundararajan et al. 2017}{https://arxiv.org/abs/1703.01365}
+\defref{SUNDARARAJAN2020}{Sundararajan and Najmi 2020}{https://proceedings.mlr.press/v119/sundararajan20b.html}
+\defref{STURMFELS2020}{Sturmfels et al. 2020}{https://distill.pub/2020/attribution-baselines}
+\defref{LUNDBERG2017}{Lundberg and Lee 2017}{https://arxiv.org/abs/1705.07874}
+\defref{RIBEIRO2016}{Ribeiro et al. 2016}{https://arxiv.org/abs/1602.04938}
+\defref{BACH2015}{Bach et al. 2015}{https://doi.org/10.1371/journal.pone.0130140}
+\defref{ANCONA2018}{Ancona et al. 2018}{https://arxiv.org/abs/1711.06104v4}
+\defref{ZHOU2016}{Zhou et al. 2016}{https://arxiv.org/abs/1512.04150}
+\defref{SELVARAJU2017}{Selvaraju et al. 2017}{https://arxiv.org/abs/1610.02391v4}
+\defref{LAPUSCHKIN2019}{Lapuschkin et al. 2019}{https://doi.org/10.1038/s41467-019-08987-4}
+\defref{LI2016A}{Li et al. 2016a}{https://aclanthology.org/N16-1082/}
+\defref{LI2016B}{Li et al. 2016b}{https://arxiv.org/abs/1612.08220}
+\defref{BAHDANAU2015}{Bahdanau et al. 2015}{https://arxiv.org/abs/1409.0473}
+\defref{JAIN2019}{Jain and Wallace 2019}{https://aclanthology.org/papers/N/N19/N19-1357/}
+\defref{WIEGREFFE2019}{Wiegreffe and Pinter 2019}{https://aclanthology.org/D19-1002/}
+\defref{JACOVI2020}{Jacovi and Goldberg 2020}{https://aclanthology.org/2020.acl-main.386}
+\defref{ADEBAYO2018}{Adebayo et al. 2018}{https://arxiv.org/abs/1810.03292v2}
+\defref{NIE2018}{Nie et al. 2018}{https://proceedings.mlr.press/v80/nie18a.html}
+\defref{KINDERMANS2019}{Kindermans et al. 2019}{https://arxiv.org/abs/1711.00867}
+\defref{HOOKER2019}{Hooker et al. 2019}{https://arxiv.org/abs/1806.10758v3}
+\defref{BILODEAU2024}{Bilodeau et al. 2024}{https://doi.org/10.1073/pnas.2304406120}
+\defref{KIM2018}{Kim et al. 2018}{https://proceedings.mlr.press/v80/kim18d.html}
+\defref{BAU2017}{Bau et al. 2017}{https://doi.org/10.1109/CVPR.2017.354}
+\defref{ALAIN2016}{Alain and Bengio 2016}{https://arxiv.org/abs/1610.01644}
+\defref{HEWITT2019}{Hewitt and Liang 2019}{https://aclanthology.org/D19-1275/}
+\defref{BELINKOV2022}{Belinkov 2022}{https://aclanthology.org/2022.cl-1.7/}
+\defref{OLAH2017}{Olah et al. 2017}{https://doi.org/10.23915/distill.00007}
+\defref{OLAH2020}{Olah et al. 2020}{https://distill.pub/2020/circuits/zoom-in/}
+\defref{KOH2020}{Koh et al. 2020}{https://proceedings.mlr.press/v119/koh20a.html}
+\defref{SAMEK2021}{Samek et al. 2021}{https://arxiv.org/abs/2003.07631v2}
+\defref{MOLNARPIXEL}{Molnar, iML book, Ch.~28}{https://christophm.github.io/interpretable-ml-book/pixel-attribution.html}
+\defref{MOLNARCONCEPTS}{Molnar, iML book, Ch.~29}{https://christophm.github.io/interpretable-ml-book/detecting-concepts.html}
+\defref{CAPTUM}{Captum library}{https://github.com/pytorch/captum}
+
+
+\title{Interpretable Machine Learning}
+% \author{LMU}
+%\institute{\href{https://compstat-lmu.github.io/lecture_iml/}{compstat-lmu.github.io/lecture\_iml}}
+
+\begin{document}
+
+\titlemeta{
+Interpretation of Deep Neural Networks
+}{
+Propagation Rules and CAM
+}{
+plots/dnn_front.pdf
+}{
+\item Apply the LRP-$\epsilon$ rule by hand and check conservation
+\item Relate LRP and DeepLIFT to gradients with a modified chain rule
+\item Derive class activation maps and state the Grad-CAM generalization
+}
+
+%---------------------------------------------------------------
+% =====================================================================
+%  CHUNK 4 -- Propagation rules and CAM                [approx. 12 min]
+%  Type: formal, worked example on a two-layer network
+%  OPTIONAL: chunks 5 to 7 do not depend on this chunk. Drop the whole
+%  file if the session runs short.
+% =====================================================================
+
+
+\begin{framev}[align=mid]{Layer-Wise Relevance Propagation: The Idea \readbtn{BACH2015}}
+\centering
+\begin{tikzpicture}[
+  lay/.style={draw, rounded corners, thick, minimum height=1.0cm, minimum width=1.75cm, align=center, font=\small, inner sep=3pt},
+  arr/.style={-{Stealth[length=2mm]}, thick}]
+  \node[lay] (x) at (0,0) {Input\\$R^{(0)}_j$};
+  \node[lay] (h1) at (3.0,0) {Layer $l$\\$R^{(l)}_j$};
+  \node[lay] (h2) at (6.0,0) {Layer $l{+}1$\\$R^{(l+1)}_k$};
+  \node[lay, fill=evblue!12] (f) at (9.0,0) {Output\\$\fc(\xv)$};
+  \draw[arr, evgray] (x) -- node[above, font=\scriptsize] {forward} (h1);
+  \draw[arr, evgray] (h1) -- (h2); \draw[arr, evgray] (h2) -- (f);
+  \draw[arr, evorange, very thick] (f.south) to[bend left=35] node[below, font=\scriptsize] {redistribute} (h2.south);
+  \draw[arr, evorange, very thick] (h2.south) to[bend left=35] (h1.south);
+  \draw[arr, evorange, very thick] (h1.south) to[bend left=35] (x.south);
+\end{tikzpicture}
+\spacer[0.5]
+\raggedright
+\begin{itemizeM}
+\item Start with the relevance $\fc(\xv)$ at the output unit of class $c$
+\item Redistribute it layer by layer down to the input, using weights and activations of the forward pass
+\item \textbf{Conservation:} no relevance is created or lost between layers
+\end{itemizeM}
+\[\sum_{j} R^{(0)}_j = \dots = \sum_{j} R^{(l)}_j = \sum_{k} R^{(l+1)}_k = \dots = \fc(\xv)\]
+\end{framev}
+
+
+\begin{framev}[align=mid]{The LRP-$\epsilon$ Rule \readbtn{BACH2015}}
+\begin{definition}
+Layer $l$ has activations $a_j$, layer $l{+}1$ has pre-activations $z_k = \sum_j a_j w_{jk} + b_k$. Then
+\vspace{-0.4em}
+\[R^{(l)}_j = \sum_{k} \frac{a_j w_{jk}}{z_k + \epsilon \cdot \sign(z_k)}\; R^{(l+1)}_k, \qquad \epsilon \geq 0\]
+\end{definition}
+\begin{itemizeM}
+\item Unit $k$ hands its relevance down in proportion to the contributions $a_j w_{jk}$ to $z_k$
+\item $\epsilon = 0$: exact conservation if there are no biases, but unstable for $z_k \approx 0$
+\item $\epsilon > 0$ stabilizes the division and absorbs some relevance. Biases absorb relevance too.
+\item One backward pass, no baseline, no gradient
+\end{itemizeM}
+\end{framev}
+
+
+\begin{framev}[align=mid]{Worked Example: A Two-Layer Network}
+\splitVTT[0.5]{
+\spacer[0]
+\centering
+\begin{tikzpicture}[
+  u/.style={draw, circle, thick, minimum size=0.85cm, font=\scriptsize, inner sep=0pt, align=center},
+  e/.style={-{Stealth[length=1.6mm]}, thick},
+  w/.style={font=\tiny, fill=white, inner sep=1pt}]
+  \node[u] (x1) at (0,1.65) {$x_1$\\$1$};
+  \node[u] (x2) at (0,0) {$x_2$\\$2$};
+  \node[u] (h1) at (2.3,1.65) {$h_1$\\$3$};
+  \node[u] (h2) at (2.3,0) {$h_2$\\$1$};
+  \node[u, fill=evblue!12] (f) at (4.5,0.82) {$\fh$\\$5$};
+  \draw[e] (x1) -- node[w] {$1$} (h1);
+  \draw[e] (x2) -- node[w, pos=0.25] {$1$} (h1);
+  \draw[e] (x1) -- node[w, pos=0.25] {$3$} (h2);
+  \draw[e] (x2) -- node[w] {$-1$} (h2);
+  \draw[e] (h1) -- node[w] {$2$} (f);
+  \draw[e] (h2) -- node[w] {$-1$} (f);
+\end{tikzpicture}\\[0.4em]
+\small
+$h_1 = \relu(x_1 + x_2)$, \ $h_2 = \relu(3x_1 - x_2)$\\
+$\fh = 2h_1 - h_2$, no biases, $\epsilon = 0$
+}{
+\spacer[0]
+\small
+\textbf{Output to hidden layer}, $z = 6 - 1 = 5$:
+\begin{align*}
+R_{h_1} &= \tfrac{3 \cdot 2}{5} \cdot 5 = 6, & R_{h_2} &= \tfrac{1 \cdot (-1)}{5} \cdot 5 = -1
+\end{align*}
+\pause
+\textbf{Hidden layer to input}, $z_{h_1} = 3$, $z_{h_2} = 1$:
+\begin{align*}
+R_{x_1} &= \tfrac{1}{3} \cdot 6 + \tfrac{3}{1} \cdot (-1) = -1\\
+R_{x_2} &= \tfrac{2}{3} \cdot 6 + \tfrac{-2}{1} \cdot (-1) = 6
+\end{align*}
+\textbf{Check:} $R_{x_1} + R_{x_2} = 5 = \fh(\xv)$
+}
+\spacer[0.2]
+\pause
+\begin{block}{Compare with Gradient$\times$Input}
+$\nabla_{\xv}\fh = (2 \cdot 1 - 1 \cdot 3,\ 2 \cdot 1 - 1 \cdot (-1)) = (-1,\ 3)$, so $\mathbf{R}^{\text{GxI}} = (-1 \cdot 1,\ 3 \cdot 2) = (-1,\ 6)$. The same numbers.
+\end{block}
+\end{framev}
+
+
+\begin{framev}[align=mid]{A Unified View \readbtn{ANCONA2018}}
+Several methods are a backward pass in which the derivative $\sigma'(z)$ of each nonlinearity is replaced by a function $g(z)$. Write $\partial^{g}$ for this modified gradient and $z'$ for the pre-activation at the baseline.
+\spacer[0.2]
+\centering
+\footnotesize
+\renewcommand{\arraystretch}{1.5}
+\begin{tabular}{@{}lll@{}}
+\toprule
+Method & Attribution $R_j(\xv)$ & $g(z)$ \\
+\midrule
+Gradient$\times$Input & $x_j \cdot \partial \fc / \partial x_j$ & $\sigma'(z)$ \\
+LRP-$\epsilon$ & $x_j \cdot \partial^{g} \fc / \partial x_j$ & $\sigma(z) / z$ \\
+DeepLIFT (Rescale) & $(x_j - x'_j) \cdot \partial^{g} \fc / \partial x_j$ & $\big(\sigma(z) - \sigma(z')\big) / (z - z')$ \\
+Integrated Gradients & $(x_j - x'_j) \cdot \int_0^1 \partial \fc / \partial x_j \, d\alpha$ & $\sigma'(z)$, on the path \\
+\bottomrule
+\end{tabular}
+\spacer[0.3]
+\raggedright
+\small
+\begin{itemizeS}
+\item ReLU: $\sigma(z)/z = \I[z > 0] = \sigma'(z)$. So LRP with small $\epsilon$ equals Gradient$\times$Input if all nonlinearities are ReLUs.
+\item DeepLIFT \citeref{SHRIKUMAR2017} uses the average slope between baseline and input at each unit: one backward pass instead of $m$
+\item Functionally equal networks with different units can get different results: implementation invariance is lost
+\end{itemizeS}
+\end{framev}
+
+
+\begin{framev}[align=mid]{Class Activation Maps (CAM) \readbtn{ZHOU2016}}
+\textbf{Architecture:} last convolutional layer with feature maps $\Amat^k \in \R^{U \times V}$, global average pooling, one linear layer with weights $w^c_k$. With $Z = U \cdot V$:
+\begin{align*}
+\fc(\xv) &= \sum_{k} w^c_k \cdot \frac{1}{Z} \sum_{u,v} A^k_{uv} & &{\scriptstyle\text{pool, then weight}}\\
+\uncover<2->{&= \frac{1}{Z} \sum_{u,v}\, \underbrace{\sum_{k} w^c_k\, A^k_{uv}}_{=:\, M^c_{uv}} & &{\scriptstyle\text{swap the sums}}}
+\end{align*}
+\uncover<2->{%
+\begin{itemizeM}
+\item The class score is the spatial average of the \textbf{class activation map} $M^c$
+\item $M^c_{uv}$ is the contribution of location $(u,v)$ to the score: complete by construction
+\item $M^c$ has the low resolution of the last convolutional layer and is upsampled to the image size
+\item Limitation: only for this architecture
+\end{itemizeM}}
+\end{framev}
+
+
+\begin{framev}[align=mid]{Grad-CAM \readbtn{SELVARAJU2017}}
+\begin{definition}
+\vspace{-0.6em}
+\[\alpha^c_k = \frac{1}{Z}\sum_{u,v} \frac{\partial \fc(\xv)}{\partial A^k_{uv}}, \qquad L^c = \relu\Big(\sum_{k} \alpha^c_k\, \Amat^k\Big) \in \R^{U \times V}\]
+\end{definition}
+\splitVTT[0.52]{
+\spacer[0]
+\begin{itemizeS}
+\item Averaged gradients replace the weights $w^c_k$
+\item Works for any CNN, no retraining
+\item CAM architecture: $\alpha^c_k = w^c_k / Z$
+\item ReLU keeps what supports class $c$
+\item Coarse map, e.g., $14 \times 14$ for VGG
+\end{itemizeS}
+}{
+\spacer[0]
+\small
+\raggedright
+\textbf{Numbers:} two $2 \times 2$ maps,\\ $\alpha^c = (0.5, -0.25)$
+\[\Amat^1 = \begin{pmatrix} 4 & 0\\ 2 & 0\end{pmatrix}, \quad \Amat^2 = \begin{pmatrix} 0 & 4\\ 4 & 0\end{pmatrix}\]
+\[L^c = \relu\begin{pmatrix} 2 & -1\\ 0 & 0\end{pmatrix} = \begin{pmatrix} 2 & 0\\ 0 & 0\end{pmatrix}\]
+}
+\spacer[0.3]
+{\scriptsize Figure to show here: Fig.~1 of \citeref{SELVARAJU2017}, Grad-CAM maps for ``cat'' and ``dog'' on the same image.}
+\end{framev}
+
+
+\begin{framev}[align=mid]{Summary: Propagation and CAM}
+\begin{itemizeM}
+\item LRP redistributes the class score backward through the layers. The $\epsilon$-rule splits the relevance of a unit in proportion to the contributions $a_j w_{jk}$ and conserves the total.
+\item For ReLU networks LRP-$\epsilon$ gives the same result as Gradient$\times$Input. DeepLIFT replaces the local gradient by the average slope between baseline and input.
+\item These methods are one backward pass with a modified chain rule. They are fast, but they depend on the implementation of the function, not only on the function.
+\item CAM reads a class map directly from a network with global average pooling. Grad-CAM generalizes it to any CNN by using averaged gradients as channel weights.
+\end{itemizeM}
+\end{framev}
+
+
+\endlecture
+\end{document}
