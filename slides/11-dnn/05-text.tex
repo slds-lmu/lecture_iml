@@ -1,0 +1,325 @@
+\documentclass[10pt,compress,t,notes=noshow, xcolor=table, handout]{beamer}
+
+\input{preamble-slides}
+ \input{basic-math}
+  \input{basic-ml}
+\input{ml-interpretable}
+
+% \usepackage{../../style/lmu-lecture}
+% =====================================================================
+%  Session-specific definitions (both modes)
+% =====================================================================
+\usepackage{amssymb}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\usepgfplotslibrary{fillbetween}
+\usetikzlibrary{arrows.meta,positioning,calc,fit,decorations.pathreplacing,shapes.geometric}
+ 
+% list environments: use the course versions if they exist
+\makeatletter
+\@ifundefined{itemizeM}{\newenvironment{itemizeM}{\begin{itemize}\setlength{\itemsep}{0.45em}}{\end{itemize}}}{}
+\@ifundefined{itemizeS}{\newenvironment{itemizeS}{\begin{itemize}\setlength{\itemsep}{0.15em}}{\end{itemize}}}{}
+\makeatother
+ 
+\definecolor{evblue}{HTML}{4D88FF}   % course logo blue
+\definecolor{evorange}{HTML}{D55E00} % second accent (colorblind-safe)
+\definecolor{evgray}{gray}{0.45}
+\hypersetup{colorlinks=true,urlcolor=evblue!70!black,linkcolor=black}
+ 
+% PD notation used today (consistent with the PD chunk of the course)
+\newcommand{\fpdtrue}[1]{f^{\,\text{true}}_{#1,PD}}  % DGP-PD (ground truth)
+\newcommand{\fpdbar}[1]{\bar{f}_{#1,PD}}             % learner-PD
+ 
+% ---------------------------------------------------------------------
+% Citations: \defref{KEY}{Short form}{URL}
+%   \citeref{KEY}  -> [Short form], linked
+%   \readbtn{KEY}  -> small linked button, for frame titles. Keys are
+%                     upper case so that upper-cased frame titles are safe.
+% ---------------------------------------------------------------------
+\makeatletter
+\newcommand{\defref}[3]{%
+  \@namedef{evref@lab@#1}{#2}%
+  \expandafter\edef\csname evref@url@#1\endcsname{\detokenize{#3}}}
+\newcommand{\citeref}[1]{%
+  \href{\csname evref@url@#1\endcsname}{[\csname evref@lab@#1\endcsname]}}
+\newcommand{\readbtn}[1]{%
+  \href{\csname evref@url@#1\endcsname}{\tikz[baseline=(rb.base)]
+    \node[fill=evblue!22,rounded corners=1.5pt,inner sep=1.6pt,
+          font=\tiny\normalfont\color{black}](rb){\csname evref@lab@#1\endcsname};}}
+\makeatother
+ 
+\newcommand{\ok}{{\color{evblue!80!black}$\checkmark$}}
+\newcommand{\okc}{{\color{evblue!80!black}($\checkmark$)}}
+\newcommand{\riskmark}{{\color{evorange}\textbf{!}}}
+ 
+% placeholder for a figure from a paper: [height]{what}{caption}{KEY}
+\newcommand{\figplaceholder}[4][0.4]{%
+  \begin{center}\fbox{\parbox[c][#1\textheight][c]{0.86\textwidth}{\centering
+    \textbf{Insert #2}\\[0.35em]{\scriptsize #3}\\[0.35em]{\scriptsize\citeref{#4}}}}\end{center}}
+ 
+% ---------------------------------------------------------------------
+% session-specific symbols (only defined if the course macros do not provide them)
+\providecommand{\av}{\mathbf{a}}   % activations of a layer
+\providecommand{\ev}{\mathbf{e}}   % token embedding
+\providecommand{\hv}{\mathbf{h}}   % hidden state
+\providecommand{\wv}{\mathbf{w}}   % weight vector
+\providecommand{\vv}{\mathbf{v}}   % concept activation vector
+\providecommand{\mv}{\mathbf{m}}   % constant input shift
+\newcommand{\xb}{\xv'}             % baseline (reference input)
+\newcommand{\fc}{\fh_c}            % class score (logit) of class c
+\newcommand{\relu}{\operatorname{ReLU}}
+\newcommand{\IG}{\mathrm{IG}}
+
+% ---------------------------------------------------------------------
+% References used in this session (all links retrieved while preparing)
+% ---------------------------------------------------------------------
+\defref{SIMONYAN2014}{Simonyan et al. 2014}{https://arxiv.org/abs/1312.6034}
+\defref{ZEILER2014}{Zeiler and Fergus 2014}{https://arxiv.org/abs/1311.2901}
+\defref{SPRINGENBERG2015}{Springenberg et al. 2015}{https://arxiv.org/abs/1412.6806}
+\defref{SHRIKUMAR2016}{Shrikumar et al. 2016}{https://arxiv.org/abs/1605.01713}
+\defref{SHRIKUMAR2017}{Shrikumar et al. 2017}{https://arxiv.org/abs/1704.02685}
+\defref{SMILKOV2017}{Smilkov et al. 2017}{https://arxiv.org/abs/1706.03825}
+\defref{SUNDARARAJAN2017}{Sundararajan et al. 2017}{https://arxiv.org/abs/1703.01365}
+\defref{SUNDARARAJAN2020}{Sundararajan and Najmi 2020}{https://proceedings.mlr.press/v119/sundararajan20b.html}
+\defref{STURMFELS2020}{Sturmfels et al. 2020}{https://distill.pub/2020/attribution-baselines}
+\defref{LUNDBERG2017}{Lundberg and Lee 2017}{https://arxiv.org/abs/1705.07874}
+\defref{RIBEIRO2016}{Ribeiro et al. 2016}{https://arxiv.org/abs/1602.04938}
+\defref{BACH2015}{Bach et al. 2015}{https://doi.org/10.1371/journal.pone.0130140}
+\defref{ANCONA2018}{Ancona et al. 2018}{https://arxiv.org/abs/1711.06104v4}
+\defref{ZHOU2016}{Zhou et al. 2016}{https://arxiv.org/abs/1512.04150}
+\defref{SELVARAJU2017}{Selvaraju et al. 2017}{https://arxiv.org/abs/1610.02391v4}
+\defref{LAPUSCHKIN2019}{Lapuschkin et al. 2019}{https://doi.org/10.1038/s41467-019-08987-4}
+\defref{LI2016A}{Li et al. 2016a}{https://aclanthology.org/N16-1082/}
+\defref{LI2016B}{Li et al. 2016b}{https://arxiv.org/abs/1612.08220}
+\defref{BAHDANAU2015}{Bahdanau et al. 2015}{https://arxiv.org/abs/1409.0473}
+\defref{JAIN2019}{Jain and Wallace 2019}{https://aclanthology.org/papers/N/N19/N19-1357/}
+\defref{WIEGREFFE2019}{Wiegreffe and Pinter 2019}{https://aclanthology.org/D19-1002/}
+\defref{JACOVI2020}{Jacovi and Goldberg 2020}{https://aclanthology.org/2020.acl-main.386}
+\defref{ADEBAYO2018}{Adebayo et al. 2018}{https://arxiv.org/abs/1810.03292v2}
+\defref{NIE2018}{Nie et al. 2018}{https://proceedings.mlr.press/v80/nie18a.html}
+\defref{KINDERMANS2019}{Kindermans et al. 2019}{https://arxiv.org/abs/1711.00867}
+\defref{HOOKER2019}{Hooker et al. 2019}{https://arxiv.org/abs/1806.10758v3}
+\defref{BILODEAU2024}{Bilodeau et al. 2024}{https://doi.org/10.1073/pnas.2304406120}
+\defref{KIM2018}{Kim et al. 2018}{https://proceedings.mlr.press/v80/kim18d.html}
+\defref{BAU2017}{Bau et al. 2017}{https://doi.org/10.1109/CVPR.2017.354}
+\defref{ALAIN2016}{Alain and Bengio 2016}{https://arxiv.org/abs/1610.01644}
+\defref{HEWITT2019}{Hewitt and Liang 2019}{https://aclanthology.org/D19-1275/}
+\defref{BELINKOV2022}{Belinkov 2022}{https://aclanthology.org/2022.cl-1.7/}
+\defref{OLAH2017}{Olah et al. 2017}{https://doi.org/10.23915/distill.00007}
+\defref{OLAH2020}{Olah et al. 2020}{https://distill.pub/2020/circuits/zoom-in/}
+\defref{KOH2020}{Koh et al. 2020}{https://proceedings.mlr.press/v119/koh20a.html}
+\defref{SAMEK2021}{Samek et al. 2021}{https://arxiv.org/abs/2003.07631v2}
+\defref{MOLNARPIXEL}{Molnar, iML book, Ch.~28}{https://christophm.github.io/interpretable-ml-book/pixel-attribution.html}
+\defref{MOLNARCONCEPTS}{Molnar, iML book, Ch.~29}{https://christophm.github.io/interpretable-ml-book/detecting-concepts.html}
+\defref{CAPTUM}{Captum library}{https://github.com/pytorch/captum}
+
+
+% \author{LMU}
+%\institute{\href{https://compstat-lmu.github.io/lecture_iml/}{compstat-lmu.github.io/lecture\_iml}}
+
+\begin{document}
+
+\titlemeta{
+Attribution for Text
+}{
+plots/dnn_front.pdf
+}{
+\item Apply gradient-based attribution to token embeddings
+\item Aggregate embedding dimensions to one relevance value per token
+\item Compute erasure-based relevance and name its blind spot
+\item Summarize the debate on attention weights as explanations
+}
+
+%---------------------------------------------------------------
+% =====================================================================
+%  CHUNK 5 -- Attribution for text                     [approx. 10 min]
+%  Type: application of chunks 2 and 3 to a new input type, plus one
+%  open debate. Models: CNN / LSTM text classifiers, no Transformers.
+% =====================================================================
+
+
+\begin{framev}[align=mid]{Text Is Discrete, Networks Are Not}
+\centering
+\begin{tikzpicture}[
+  tok/.style={draw, rounded corners=1.5pt, thick, minimum height=0.55cm, minimum width=1.2cm, font=\small, inner sep=2pt},
+  emb/.style={draw, thick, fill=evorange!15, minimum height=0.55cm, minimum width=1.2cm, font=\small, inner sep=2pt},
+  arr/.style={-{Stealth[length=1.8mm]}, thick}]
+  \foreach \w/\i in {the/1, movie/2, was/3, not/4, good/5} {
+    \node[tok] (t\i) at (1.45*\i,0) {\w};
+    \node[emb] (e\i) at (1.45*\i,1.15) {$\ev_{\i}$};
+    \draw[arr] (t\i) -- (e\i);
+  }
+  \node[draw, rounded corners, thick, minimum height=0.7cm, minimum width=7.1cm, font=\small] (enc) at (4.35,2.35) {Encoder: CNN or LSTM};
+  \foreach \i in {1,...,5} \draw[arr] (e\i) -- (e\i |- enc.south);
+  \node[draw, rounded corners, thick, fill=evblue!12, minimum height=0.7cm, font=\small] (f) at (9.7,2.35) {$\fc(\xv)$};
+  \draw[arr] (enc) -- (f);
+  \node[font=\scriptsize, anchor=west, align=left] at (8.0,0.0) {tokens: discrete ids};
+  \node[font=\scriptsize, anchor=west, align=left, evorange!80!black] at (8.0,1.15) {embeddings $\ev_t \in \R^d$};
+  \node[font=\scriptsize, anchor=east] at (0.75,0.58) {lookup};
+\end{tikzpicture}
+\spacer[0.5]
+\raggedright
+\begin{itemizeM}
+\item A token id has no gradient: ``the next token id'' is not a small change
+\item The first differentiable object is the embedding matrix $\xv = (\ev_1, \dots, \ev_T) \in \R^{T \times d}$
+\item Plan: attribute to all $T \cdot d$ embedding entries, then aggregate to one value per token
+\end{itemizeM}
+\end{framev}
+
+
+\begin{framev}[align=mid]{From Embedding Dimensions to Tokens \readbtn{LI2016A}}
+\begin{definition}
+Token relevance $R_t$, aggregated over the $d$ embedding dimensions of token $t$:
+\vspace{-0.5em}
+\begin{align*}
+\text{gradient norm:} \quad & R_t = \big\lVert \nabla_{\ev_t}\fc(\xv) \big\rVert_2 & &{\scriptstyle\text{unsigned}}\\
+\text{Gradient$\times$Input:} \quad & R_t = \ev_t^\top\, \nabla_{\ev_t}\fc(\xv) & &{\scriptstyle\text{signed}}\\
+\text{Integrated Gradients:} \quad & R_t = \textstyle\sum_{i=1}^{d} \IG_{t,i}(\xv) & &{\scriptstyle\text{signed, complete}}
+\end{align*}
+\end{definition}
+\splitVTT[0.52]{
+\spacer[0]
+\small
+\textbf{Numbers} for one token, $d = 3$:\\
+$\ev_t = (1, -2, 0.5)$, \ $\nabla_{\ev_t}\fc = (0.2, 0.1, -0.4)$
+\begin{align*}
+\text{norm:} \quad & \sqrt{0.04 + 0.01 + 0.16} \approx 0.46\\
+\text{GxI:} \quad & 0.2 - 0.2 - 0.2 = -0.2
+\end{align*}
+}{
+\spacer[0]
+\small
+The norm says ``important'', the signed sum says ``speaks against class $c$''.\par
+\spacer[0.5]
+\centering
+\setlength{\fboxsep}{2.5pt}
+\colorbox{red!4}{the} \colorbox{red!10}{movie} \colorbox{blue!5}{was} \colorbox{blue!45}{not} \colorbox{red!35}{good}\\[0.3em]
+{\tiny schematic token heatmap for the class ``positive''}
+}
+\end{framev}
+
+
+\begin{framev}[align=mid]{Baselines for Text}
+\splitVTT[0.58]{
+\spacer[0]
+What is the \emph{absence} of a word?
+\begin{itemizeM}
+\item All-zero embedding, proposed for $\IG$. It is not the embedding of any token \citeref{SUNDARARAJAN2017}.
+\item Embedding of a padding or unknown-word token
+\item Deleting the token, which also shifts all later positions
+\end{itemizeM}
+\spacer[0.2]
+\begin{itemizeM}
+\item[$\leadsto$] Each choice answers a different question. Report it with the explanation.
+\item[$\leadsto$] Points on the path between $\xb$ and $\xv$ are not words: the network is evaluated off the data.
+\end{itemizeM}
+}{
+\spacer[0]
+\centering
+\begin{tikzpicture}[scale=0.95]
+  \draw[-{Stealth[length=1.6mm]}] (-0.3,0) -- (3.7,0) node[below left, font=\tiny] {dim.\ 1};
+  \draw[-{Stealth[length=1.6mm]}] (0,-0.3) -- (0,3.2) node[below left, font=\tiny] {dim.\ 2};
+  \foreach \p in {(0.9,2.5),(1.3,2.8),(0.7,2.1),(2.9,0.8),(3.2,1.2),(2.6,0.5),(3.0,2.7),(2.6,2.9),(3.3,2.4),(1.2,0.5),(0.6,0.9)}
+    \fill[evgray] \p circle (1.5pt);
+  \fill[black] (0,0) circle (1.8pt) node[below right, font=\scriptsize] {$\mathbf{0}$};
+  \fill[evorange] (3.0,2.7) circle (2pt) node[above, font=\scriptsize] {$\ev_t$};
+  \draw[very thick, evblue] (0,0) -- (3.0,2.7);
+  \node[font=\tiny, evblue, rotate=42, above] at (1.5,1.35) {IG path};
+\end{tikzpicture}\\
+{\tiny gray: embeddings of the vocabulary (schematic)}
+}
+\end{framev}
+
+
+\begin{framev}[align=mid]{Erasure: No Gradients Needed \readbtn{LI2016B}}
+\begin{definition}
+Let $\xv_{\setminus t}$ be the input with token $t$ removed or replaced by a baseline token.
+\vspace{-0.3em}
+\[R^{\text{erase}}_t(\xv) = \fc(\xv) - \fc(\xv_{\setminus t})\]
+\end{definition}
+\begin{itemizeS}
+\item Also called leave-one-out or occlusion. Cost: $T$ forward passes, works for any model.
+\item The same idea applies to embedding dimensions and to hidden units.
+\end{itemizeS}
+\spacer[0.3]
+\pause
+\textbf{Numbers:} $\fh(\xv) = 1$ if the review contains ``great'' or ``wonderful'', and $\fh(\xv) = 0$ otherwise.\\
+Input: ``great and wonderful'', so $\fh(\xv) = 1$.
+\[R^{\text{erase}}_{\text{great}} = 1 - 1 = 0, \qquad R^{\text{erase}}_{\text{wonderful}} = 1 - 1 = 0\]
+\pause
+\vspace{-0.8em}
+\begin{block}{Reading}
+Erasing one token at a time misses redundant evidence, the discrete version of saturation. Shapley values average over all subsets and give $(0.5,\ 0.5)$ here.
+\end{block}
+\end{framev}
+
+
+\begin{framev}[align=mid]{Attention: An Explanation for Free? \readbtn{BAHDANAU2015}}
+Additive attention over the hidden states $\hv_1, \dots, \hv_T$ of a bidirectional LSTM:
+\[u_t = \vv^\top \tanh(\mathbf{W}\hv_t + \mathbf{b}), \qquad \alpha_t = \frac{\exp(u_t)}{\sum_{s=1}^{T}\exp(u_s)}, \qquad \mathbf{c} = \sum_{t=1}^{T} \alpha_t \hv_t, \qquad \fh(\xv) = \mathbf{U}\mathbf{c}\]
+\splitVTT[0.55]{
+\spacer[0]
+\begin{itemizeM}
+\item $\alpha_t \geq 0$ and $\sum_t \alpha_t = 1$: it looks like a distribution of importance over tokens
+\item It comes with the forward pass, at no extra cost
+\item But $\alpha_t$ weights $\hv_t$, not token $t$. In a bidirectional LSTM, $\hv_t$ already mixes information from the whole sentence.
+\end{itemizeM}
+}{
+\spacer[0]
+\centering
+\begin{tikzpicture}[x=0.85cm, y=2.2cm]
+  \draw[thin, evgray] (0.4,0) -- (5.6,0);
+  \foreach \w/\i/\a in {the/1/0.04, movie/2/0.10, was/3/0.06, not/4/0.38, good/5/0.42} {
+    \fill[evblue!55] (\i-0.3,0) rectangle (\i+0.3,\a);
+    \node[font=\scriptsize, below] at (\i,0) {\w};
+    \node[font=\tiny, above] at (\i,\a) {\a};
+  }
+\end{tikzpicture}\\
+{\tiny schematic attention weights $\alpha_t$}
+}
+\end{framev}
+
+
+\begin{framev}[align=mid]{The Debate \readbtn{JAIN2019} \readbtn{WIEGREFFE2019}}
+\splitVTT[0.5]{
+\spacer[0]
+\small
+\textbf{``Attention is not explanation''}\par
+\spacer[0.2]
+If $\alpha$ explained the prediction, then
+\begin{itemizeS}
+\item $\alpha$ should agree with gradient and erasure relevance. Found: often only weak correlation.
+\item a very different $\alpha$ should change the prediction. Found: very different attention distributions can give the same prediction.
+\end{itemizeS}
+}{
+\spacer[0]
+\small
+\textbf{``Attention is not not explanation''}\par
+\spacer[0.2]
+\begin{itemizeS}
+\item The claim depends on what ``explanation'' means
+\item Tests must involve the whole model, not attention weights changed in isolation
+\item Four tests, e.g., a uniform-weights baseline, the variance over random seeds, and adversarial training of the full model
+\end{itemizeS}
+}
+\spacer[0.3]
+\pause
+\begin{block}{Position for this course}
+Attention weights are a part of the model and a \emph{plausible} candidate explanation. Whether they are \emph{faithful} must be tested, like for any other relevance map \citeref{JACOVI2020}.
+\end{block}
+\end{framev}
+
+
+\begin{framev}[align=mid]{Summary: Attribution for Text}
+\begin{itemizeM}
+\item Tokens are discrete, so gradients are taken with respect to the token embeddings and then aggregated over the $d$ embedding dimensions.
+\item The aggregation matters: a gradient norm gives unsigned importance, Gradient$\times$Input and Integrated Gradients give signed relevance per token.
+\item A baseline for text is a modeling decision. The zero embedding, a padding token, and deletion define different notions of ``the word is absent''.
+\item Erasure needs only forward passes, but single-token erasure misses redundant evidence.
+\item Attention weights look like explanations and are cheap. The literature disagrees on how much they explain, so they need the same faithfulness tests as any other method.
+\end{itemizeM}
+\end{framev}
+
+
+\endlecture
+\end{document}

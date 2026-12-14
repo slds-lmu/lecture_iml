@@ -79,12 +79,13 @@ Either clean the whole active file or ask for clarification.
 
 1. Work on one slide file at a time unless the user requests otherwise.
 2. Before editing, inspect the slide preamble and the helper definitions relevant to the content in scope.
-3. If the file inputs `../../style/preamble`, inspect at least:
-   - `style/framei.sty`
-   - `style/framev.sty`
-   - `style/splitV.sty`
-   - `style/image.sty`
-4. If the file uses custom itemize helpers directly or indirectly, inspect `style/customitemize.sty`.
+3. Decks input `preamble-slides`: the central slide style of `lecture_service_2`, built with `slidemk`. Its read-only copy in this repo is `slidemk/style/`; inspect at least:
+   - `slidemk/style/framei.sty`
+   - `slidemk/style/framev.sty`
+   - `slidemk/style/splitV.sty`
+   - `slidemk/style/image.sty`
+   Never edit anything in `slidemk/` (it is overwritten from `lecture_service_2`); helper changes go to `lecture_service_2`.
+4. If the file uses custom itemize helpers directly or indirectly, inspect `slidemk/style/customitemize.sty`.
 5. Before the first edit, count commented-out frame blocks in or directly adjacent to the regions you may touch.
 6. After the last edit, verify that this count is unchanged.
 7. Process the file frame by frame.
@@ -103,20 +104,19 @@ Use these only after checking the actual helper definitions in the repo.
 - `\splitVThreeCustom` is currently an alias of the centered custom-width helper, not a top-aligned three-column helper.
 - `\splitVThreeT` is the top-aligned three-column variant.
 - `\image`, `\imageC`, `\imageL`, `\imageR`, and `\imageFixed` support optional width and optional attribution.
-- `\titlemeta` expects four positional arguments: chunk title, deck title, figure path, and learning-goal items.
+- `\titlemeta` expects three positional arguments: deck title, figure path, and learning-goal items. The chapter title comes from the chapter's `chapter.tex` (`\chaptertitle{...}`), the lecture title from `local/local.tex`.
 
 ## Preamble and title slide
 
 If a slide file uses the standard preamble, keep the preamble compact and keep only clearly needed `latex-math` files.
 Remove obviously unused `latex-math` inputs only when this can be determined locally and safely.
 
-If `\input{../../style/preamble}` is present, keep the required Beamer margin override directly below it when that override is used in this file pattern.
+Decks start with `\input{preamble-slides}` followed by the needed `latex-math` files by bare name (`\input{basic-math}`, `\input{basic-ml}`, ...), resolved by `slidemk`. Never use relative paths to `style/` or `latex-math/` and never add `\title{...}` to a deck. The lecture's Beamer margin override lives in `local/local.tex`; do not repeat it in decks.
 
-The title slide should use `\titlemeta` with its four positional arguments:
-1. chunk title
-2. slide deck title
-3. a figure
-4. an itemized list of learning goals
+The title slide should use `\titlemeta` with its three positional arguments:
+1. slide deck title
+2. a figure (may be empty)
+3. an itemized list of learning goals
 
 Whenever an active multi-argument LaTeX command or helper uses adjacent argument blocks, keep adjacent closing and opening braces on the same line as `}{`.
 Do not split an argument separator across two lines as a standalone `}` line followed by a standalone `{` line.
@@ -126,8 +126,6 @@ Prefer this exact structural pattern for active `\titlemeta`:
 
 ```tex
 \titlemeta{
-Chunk Title
-}{
 Deck Title
 }{
 figure/example_path
@@ -137,7 +135,7 @@ figure/example_path
 }
 ```
 
-Preserve the content of the four arguments, but normalize the `\titlemeta` block to this structure when cleanup touches title-slide metadata.
+Preserve the content of the three arguments, but normalize the `\titlemeta` block to this structure when cleanup touches title-slide metadata.
 
 Remove redundant active `\date{}` commands from the title slide metadata when the project title-slide pattern does not use them.
 
@@ -369,7 +367,7 @@ If any item is false, continue working or mark it `[blocked]`.
 25. Output should remain as close as practical to the original PDF.
 26. Every active `\begin{framev}`, `\begin{framei}`, and plain `\begin{frame...}` has a matching closing tag. Count opening and closing tags for each environment type and confirm they are equal before finishing.
 27. No LaTeX command lost its leading backslash due to patch transport or JSON escape handling.
-28. The file compiles without fatal LaTeX errors. Run `latexmk -halt-on-error -pdf` or the project equivalent from the chapter directory and confirm a PDF is produced. If a TeX installation is unavailable, mark this item `[blocked: no TeX]` and list every unverified environment-balance count explicitly instead.
+28. The file compiles without fatal LaTeX errors. Run `slidemk <NN>-<topic>.tex` from the chapter directory (or `slidemk slides/<NN>-<chapter>/<NN>-<topic>.tex` from the lecture root) and confirm a PDF is produced in `build/slides/<NN>-<chapter>/`. If a TeX installation is unavailable, mark this item `[blocked: no TeX]` and list every unverified environment-balance count explicitly instead.
 29. The pre-edit and post-edit counts of commented-out frame blocks in or directly adjacent to edited regions are identical.
 
 ## Final response format

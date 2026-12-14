@@ -1,0 +1,331 @@
+\documentclass[10pt,compress,t,notes=noshow, xcolor=table, handout]{beamer}
+
+\input{preamble-slides}
+ \input{basic-math}
+  \input{basic-ml}
+\input{ml-interpretable}
+
+% \usepackage{../../style/lmu-lecture}
+% =====================================================================
+%  Session-specific definitions (both modes)
+% =====================================================================
+\usepackage{amssymb}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\usepgfplotslibrary{fillbetween}
+\usetikzlibrary{arrows.meta,positioning,calc,fit,decorations.pathreplacing,shapes.geometric}
+ 
+% list environments: use the course versions if they exist
+\makeatletter
+\@ifundefined{itemizeM}{\newenvironment{itemizeM}{\begin{itemize}\setlength{\itemsep}{0.45em}}{\end{itemize}}}{}
+\@ifundefined{itemizeS}{\newenvironment{itemizeS}{\begin{itemize}\setlength{\itemsep}{0.15em}}{\end{itemize}}}{}
+\makeatother
+ 
+\definecolor{evblue}{HTML}{4D88FF}   % course logo blue
+\definecolor{evorange}{HTML}{D55E00} % second accent (colorblind-safe)
+\definecolor{evgray}{gray}{0.45}
+\hypersetup{colorlinks=true,urlcolor=evblue!70!black,linkcolor=black}
+ 
+% PD notation used today (consistent with the PD chunk of the course)
+\newcommand{\fpdtrue}[1]{f^{\,\text{true}}_{#1,PD}}  % DGP-PD (ground truth)
+\newcommand{\fpdbar}[1]{\bar{f}_{#1,PD}}             % learner-PD
+ 
+% ---------------------------------------------------------------------
+% Citations: \defref{KEY}{Short form}{URL}
+%   \citeref{KEY}  -> [Short form], linked
+%   \readbtn{KEY}  -> small linked button, for frame titles. Keys are
+%                     upper case so that upper-cased frame titles are safe.
+% ---------------------------------------------------------------------
+\makeatletter
+\newcommand{\defref}[3]{%
+  \@namedef{evref@lab@#1}{#2}%
+  \expandafter\edef\csname evref@url@#1\endcsname{\detokenize{#3}}}
+\newcommand{\citeref}[1]{%
+  \href{\csname evref@url@#1\endcsname}{[\csname evref@lab@#1\endcsname]}}
+\newcommand{\readbtn}[1]{%
+  \href{\csname evref@url@#1\endcsname}{\tikz[baseline=(rb.base)]
+    \node[fill=evblue!22,rounded corners=1.5pt,inner sep=1.6pt,
+          font=\tiny\normalfont\color{black}](rb){\csname evref@lab@#1\endcsname};}}
+\makeatother
+ 
+\newcommand{\ok}{{\color{evblue!80!black}$\checkmark$}}
+\newcommand{\okc}{{\color{evblue!80!black}($\checkmark$)}}
+\newcommand{\riskmark}{{\color{evorange}\textbf{!}}}
+ 
+% placeholder for a figure from a paper: [height]{what}{caption}{KEY}
+\newcommand{\figplaceholder}[4][0.4]{%
+  \begin{center}\fbox{\parbox[c][#1\textheight][c]{0.86\textwidth}{\centering
+    \textbf{Insert #2}\\[0.35em]{\scriptsize #3}\\[0.35em]{\scriptsize\citeref{#4}}}}\end{center}}
+ 
+% ---------------------------------------------------------------------
+% session-specific symbols (only defined if the course macros do not provide them)
+\providecommand{\av}{\mathbf{a}}   % activations of a layer
+\providecommand{\ev}{\mathbf{e}}   % token embedding
+\providecommand{\hv}{\mathbf{h}}   % hidden state
+\providecommand{\wv}{\mathbf{w}}   % weight vector
+\providecommand{\vv}{\mathbf{v}}   % concept activation vector
+\providecommand{\mv}{\mathbf{m}}   % constant input shift
+\newcommand{\xb}{\xv'}             % baseline (reference input)
+\newcommand{\fc}{\fh_c}            % class score (logit) of class c
+\newcommand{\relu}{\operatorname{ReLU}}
+\newcommand{\IG}{\mathrm{IG}}
+
+% ---------------------------------------------------------------------
+% References used in this session (all links retrieved while preparing)
+% ---------------------------------------------------------------------
+\defref{SIMONYAN2014}{Simonyan et al. 2014}{https://arxiv.org/abs/1312.6034}
+\defref{ZEILER2014}{Zeiler and Fergus 2014}{https://arxiv.org/abs/1311.2901}
+\defref{SPRINGENBERG2015}{Springenberg et al. 2015}{https://arxiv.org/abs/1412.6806}
+\defref{SHRIKUMAR2016}{Shrikumar et al. 2016}{https://arxiv.org/abs/1605.01713}
+\defref{SHRIKUMAR2017}{Shrikumar et al. 2017}{https://arxiv.org/abs/1704.02685}
+\defref{SMILKOV2017}{Smilkov et al. 2017}{https://arxiv.org/abs/1706.03825}
+\defref{SUNDARARAJAN2017}{Sundararajan et al. 2017}{https://arxiv.org/abs/1703.01365}
+\defref{SUNDARARAJAN2020}{Sundararajan and Najmi 2020}{https://proceedings.mlr.press/v119/sundararajan20b.html}
+\defref{STURMFELS2020}{Sturmfels et al. 2020}{https://distill.pub/2020/attribution-baselines}
+\defref{LUNDBERG2017}{Lundberg and Lee 2017}{https://arxiv.org/abs/1705.07874}
+\defref{RIBEIRO2016}{Ribeiro et al. 2016}{https://arxiv.org/abs/1602.04938}
+\defref{BACH2015}{Bach et al. 2015}{https://doi.org/10.1371/journal.pone.0130140}
+\defref{ANCONA2018}{Ancona et al. 2018}{https://arxiv.org/abs/1711.06104v4}
+\defref{ZHOU2016}{Zhou et al. 2016}{https://arxiv.org/abs/1512.04150}
+\defref{SELVARAJU2017}{Selvaraju et al. 2017}{https://arxiv.org/abs/1610.02391v4}
+\defref{LAPUSCHKIN2019}{Lapuschkin et al. 2019}{https://doi.org/10.1038/s41467-019-08987-4}
+\defref{LI2016A}{Li et al. 2016a}{https://aclanthology.org/N16-1082/}
+\defref{LI2016B}{Li et al. 2016b}{https://arxiv.org/abs/1612.08220}
+\defref{BAHDANAU2015}{Bahdanau et al. 2015}{https://arxiv.org/abs/1409.0473}
+\defref{JAIN2019}{Jain and Wallace 2019}{https://aclanthology.org/papers/N/N19/N19-1357/}
+\defref{WIEGREFFE2019}{Wiegreffe and Pinter 2019}{https://aclanthology.org/D19-1002/}
+\defref{JACOVI2020}{Jacovi and Goldberg 2020}{https://aclanthology.org/2020.acl-main.386}
+\defref{ADEBAYO2018}{Adebayo et al. 2018}{https://arxiv.org/abs/1810.03292v2}
+\defref{NIE2018}{Nie et al. 2018}{https://proceedings.mlr.press/v80/nie18a.html}
+\defref{KINDERMANS2019}{Kindermans et al. 2019}{https://arxiv.org/abs/1711.00867}
+\defref{HOOKER2019}{Hooker et al. 2019}{https://arxiv.org/abs/1806.10758v3}
+\defref{BILODEAU2024}{Bilodeau et al. 2024}{https://doi.org/10.1073/pnas.2304406120}
+\defref{KIM2018}{Kim et al. 2018}{https://proceedings.mlr.press/v80/kim18d.html}
+\defref{BAU2017}{Bau et al. 2017}{https://doi.org/10.1109/CVPR.2017.354}
+\defref{ALAIN2016}{Alain and Bengio 2016}{https://arxiv.org/abs/1610.01644}
+\defref{HEWITT2019}{Hewitt and Liang 2019}{https://aclanthology.org/D19-1275/}
+\defref{BELINKOV2022}{Belinkov 2022}{https://aclanthology.org/2022.cl-1.7/}
+\defref{OLAH2017}{Olah et al. 2017}{https://doi.org/10.23915/distill.00007}
+\defref{OLAH2020}{Olah et al. 2020}{https://distill.pub/2020/circuits/zoom-in/}
+\defref{KOH2020}{Koh et al. 2020}{https://proceedings.mlr.press/v119/koh20a.html}
+\defref{SAMEK2021}{Samek et al. 2021}{https://arxiv.org/abs/2003.07631v2}
+\defref{MOLNARPIXEL}{Molnar, iML book, Ch.~28}{https://christophm.github.io/interpretable-ml-book/pixel-attribution.html}
+\defref{MOLNARCONCEPTS}{Molnar, iML book, Ch.~29}{https://christophm.github.io/interpretable-ml-book/detecting-concepts.html}
+\defref{CAPTUM}{Captum library}{https://github.com/pytorch/captum}
+
+
+% \author{LMU}
+%\institute{\href{https://compstat-lmu.github.io/lecture_iml/}{compstat-lmu.github.io/lecture\_iml}}
+
+\begin{document}
+
+\titlemeta{
+Concepts and Representations
+}{
+plots/dnn_front.pdf
+}{
+\item Define concept activation vectors and compute a TCAV score
+\item Quantify the alignment of a unit with a concept by intersection over union
+\item Interpret probing accuracy with the help of a control task
+\item Formulate activation maximization as an optimization problem
+}
+
+%---------------------------------------------------------------
+% =====================================================================
+%  CHUNK 7 -- Concepts and representations             [approx. 12 min]
+%  Type: move from input features to internal representations,
+%  connection to current research, closing of the session
+%  (the Network Dissection slide can be dropped if time is short: -2 min)
+% =====================================================================
+
+
+\begin{framev}[align=mid]{From Pixels to Concepts}
+\centering
+\begin{tikzpicture}[
+  box/.style={draw, rounded corners, thick, minimum height=0.85cm, minimum width=1.4cm, align=center, font=\small, inner sep=3pt},
+  arr/.style={-{Stealth[length=2mm]}, thick}]
+  \node[box] (x) at (0,0) {Input\\$\xv$};
+  \node[box] (fl) at (2.5,0) {Layers $1..l$\\$f_l$};
+  \node[box, fill=evorange!15] (a) at (5.3,0) {Activations\\$f_l(\xv) \in \R^m$};
+  \node[box] (h) at (8.1,0) {Layers above\\$h_{l,c}$};
+  \node[box, fill=evblue!12] (f) at (10.4,0) {Score\\$\fc(\xv)$};
+  \draw[arr] (x) -- (fl); \draw[arr] (fl) -- (a); \draw[arr] (a) -- (h); \draw[arr] (h) -- (f);
+\end{tikzpicture}
+\[\fc(\xv) = h_{l,c}\big(f_l(\xv)\big)\]
+\raggedright
+\begin{itemizeM}
+\item A heatmap says \emph{where}, not \emph{what}: relevance on a zebra can mean stripes, shape, or context
+\item Humans reason with concepts such as ``striped'' or ``negation'', not with pixels or embedding dimensions
+\item Idea: look for concepts in the activation space $\R^m$ of a layer, where the network has already built its own features
+\end{itemizeM}
+\end{framev}
+
+
+\begin{framev}[align=mid]{Concept Activation Vectors \readbtn{KIM2018}}
+\splitVTT[0.58]{
+\spacer[0]
+\begin{definition}
+Let $P_C$ be a set of examples of concept $C$ and $N$ a set of random examples. Train a linear classifier that separates
+$\{f_l(\xv) : \xv \in P_C\}$ from $\{f_l(\xv) : \xv \in N\}$.\\[0.3em]
+The \textbf{concept activation vector} $\vv^l_C \in \R^m$ is the unit normal vector of its decision boundary, pointing to the concept examples.
+\end{definition}
+\begin{itemizeS}
+\item The concept is defined by examples, e.g., images of striped textures
+\item Chosen after training, no change to the network
+\end{itemizeS}
+}{
+\spacer[0]
+\centering
+\begin{tikzpicture}[scale=0.95]
+  \draw[-{Stealth[length=1.6mm]}] (0,0) -- (3.9,0);
+  \draw[-{Stealth[length=1.6mm]}] (0,0) -- (0,3.5);
+  \foreach \p in {(2.5,2.6),(2.9,2.2),(3.2,2.9),(2.75,3.1),(3.3,2.4),(3.5,3.0),(3.0,2.65)}
+    \fill[evorange] \p circle (1.8pt);
+  \foreach \p in {(0.8,0.9),(1.2,0.6),(0.6,1.5),(1.5,1.2),(1.0,1.9),(1.8,0.7),(0.5,0.5),(1.6,1.7)}
+    \fill[evgray] \p circle (1.8pt);
+  \draw[thick, dashed] (0.5,3.3) -- (3.5,0.6);
+  \draw[-{Stealth[length=2.2mm]}, very thick, evblue] (1.6,2.31) -- node[above left=-1pt, font=\scriptsize] {$\vv^l_C$} ++(0.55,0.61);
+  \node[font=\tiny, evorange] at (3.0,3.35) {$P_C$};
+  \node[font=\tiny, evgray] at (1.0,0.25) {$N$};
+\end{tikzpicture}\\
+{\tiny activation space of layer $l$ (schematic)}
+}
+\end{framev}
+
+
+\begin{framev}[align=mid]{TCAV: Testing with CAVs \readbtn{KIM2018}}
+\begin{definition}
+\textbf{Conceptual sensitivity} of class $c$ to concept $C$ at input $\xv$, a directional derivative:
+\vspace{-0.4em}
+\[S_{C,c,l}(\xv) = \lim_{\varepsilon \to 0} \frac{h_{l,c}\big(f_l(\xv) + \varepsilon\,\vv^l_C\big) - h_{l,c}\big(f_l(\xv)\big)}{\varepsilon} = \nabla h_{l,c}\big(f_l(\xv)\big)^\top \vv^l_C\]
+\textbf{TCAV score} over the inputs $X_c$ of class $c$:
+\vspace{-0.4em}
+\[\mathrm{TCAV}_{C,c,l} = \frac{\big|\{\xv \in X_c : S_{C,c,l}(\xv) > 0\}\big|}{|X_c|} \in [0,1]\]
+\end{definition}
+\pause
+\textbf{Numbers:} five zebra images with $S_{\text{striped}} = (0.8,\ 0.3,\ -0.1,\ 0.5,\ 0.2)$ give a score of $4/5 = 0.8$.
+\begin{itemizeS}
+\item Random: the set $N$. Repeat with many random sets and test the scores against $0.5$ with a $t$-test.
+\item Reported findings: ``striped'' matters for zebras, and ``female'' for the class apron, a learned bias
+\end{itemizeS}
+\end{framev}
+
+
+\begin{framev}[align=mid]{Do Single Units Detect Concepts? \readbtn{BAU2017}}
+\splitVTT[0.62]{
+\spacer[0]
+\small
+\textbf{Network Dissection}
+\begin{enumerate}
+\item Data with pixel-level concept masks $L_c(\xv)$ for more than 1{,}000 visual concepts
+\item Unit $k$: activation map $A_k(\xv)$ and threshold $T_k$ with $\P(a_k > T_k) = 0.005$ over the data
+\item Mask $M_k(\xv)$: upsampled $A_k(\xv)$ above $T_k$
+\item Alignment of unit $k$ and concept $c$:
+\end{enumerate}
+\[\mathrm{IoU}_{k,c} = \frac{\sum_{\xv} |M_k(\xv) \cap L_c(\xv)|}{\sum_{\xv} |M_k(\xv) \cup L_c(\xv)|}\]
+Unit $k$ is called a detector of $c$ if $\mathrm{IoU}_{k,c} > 0.04$.
+}{
+\spacer[0]
+\centering
+\begin{tikzpicture}[scale=0.9]
+  \fill[evblue!25] (0,0.6) rectangle (2.2,2.6);
+  \fill[evorange!30, opacity=0.8] (1.2,0) rectangle (3.4,1.9);
+  \draw[thick, evblue] (0,0.6) rectangle (2.2,2.6);
+  \draw[thick, evorange] (1.2,0) rectangle (3.4,1.9);
+  \node[font=\scriptsize, evblue!80!black] at (0.65,2.25) {$M_k$};
+  \node[font=\scriptsize, evorange!80!black] at (2.85,0.35) {$L_c$};
+  \node[font=\tiny] at (1.7,1.25) {$\cap$};
+\end{tikzpicture}\\[0.5em]
+\small
+\textbf{Numbers:}\\ intersection $1{,}200$ pixels,\\ union $20{,}000$ pixels\\
+$\mathrm{IoU} = 0.06 > 0.04$
+}
+\spacer[0.1]
+\pause
+\begin{itemizeS}
+\item Limitation: it tests single units. A concept can also be a direction across many units, as in a CAV.
+\end{itemizeS}
+\end{framev}
+
+
+\begin{framev}[align=mid]{Probing Classifiers \readbtn{ALAIN2016} \readbtn{BELINKOV2022}}
+\begin{definition}
+A \textbf{probe} is a classifier $g: \R^m \to \mathcal{Z}$ that is trained to predict a property $z(\xv)$, e.g., the part of speech of a word, from the frozen activations $f_l(\xv)$. High test accuracy is read as: layer $l$ encodes the property.
+\end{definition}
+\begin{itemizeM}
+\item Pitfall 1: an expressive probe can learn the task by itself
+\item \textbf{Control task} \citeref{HEWITT2019}: give every word type a random label. Only memorization can solve it.
+\[\text{selectivity} = \text{accuracy on the real task} - \text{accuracy on the control task}\]
+\end{itemizeM}
+\pause
+\vspace{-0.5em}
+\small
+\textbf{Numbers}, for illustration: probe A reaches $97\%$ and $92\%$, probe B reaches $95\%$ and $70\%$.\\
+Selectivity: A $= 5$ points, B $= 25$ points. B tells us more about the representation.
+\begin{itemizeM}
+\item Pitfall 2: \emph{decodable} does not mean \emph{used}. Probing is correlational, TCAV adds a sensitivity test.
+\end{itemizeM}
+\end{framev}
+
+
+\begin{framev}[align=mid]{Feature Visualization \readbtn{OLAH2017}}
+\begin{definition}
+\textbf{Activation maximization} for unit $k$ in layer $l$, with a regularizer $\Omega$ and $\lambda \geq 0$:
+\vspace{-0.4em}
+\[\xv^\ast = \argmax_{\xv}\ a^{(l)}_k(\xv) - \lambda\,\Omega(\xv), \qquad \text{solved by gradient ascent on the input } \xv\]
+\end{definition}
+\splitVTT[0.5]{
+\spacer[0]
+\begin{itemizeS}
+\item The backward pass now \emph{changes} the input
+\item For a class: maximize $\fc(\xv)$ \citeref{SIMONYAN2014}
+\item Without $\Omega$: high-frequency patterns that excite the unit but look like noise
+\item Common $\Omega$: $L_2$ norm, frequency penalties, robustness to small shifts
+\item No data needed, but the picture depends on $\Omega$
+\end{itemizeS}
+}{
+\spacer[0]
+\figplaceholder[0.36]{the first figure}{Feature visualizations for units in different layers of GoogLeNet}{OLAH2017}
+}
+\end{framev}
+
+
+\begin{framev}[align=mid]{Where the Field Is Going}
+\begin{itemizeM}
+\item \textbf{Concepts by design:} concept bottleneck models first predict human-defined concepts and then the label from the concepts \citeref{KOH2020}
+\item \textbf{Limits of attribution:} for sufficiently rich model classes, complete and linear methods such as Integrated Gradients and SHAP can provably be no better than random guessing at inferring model behavior. The authors recommend to define the end task first \citeref{BILODEAU2024}.
+\item \textbf{Circuits:} study features and the weights between them to read algorithms off a network \citeref{OLAH2020}. This continues in the module on Transformers.
+\end{itemizeM}
+\spacer[0.3]
+\begin{block}{The pattern of today}
+Every method answers a narrow question about the model. State the question, state the baseline or concept set, and test the answer before you trust it.
+\end{block}
+\end{framev}
+
+
+\begin{framev}[align=mid]{Summary: Concepts and Representations}
+\begin{itemizeM}
+\item Concept-based methods explain a network in terms of human concepts that live in the activation space of a layer, not in the input space.
+\item A concept activation vector is the normal vector of a linear classifier between concept examples and random examples. The TCAV score is the fraction of class inputs whose score increases in this direction.
+\item Network Dissection measures by intersection over union how well a single unit matches a labeled concept.
+\item A probe shows that a property can be decoded from a layer. Control tasks separate what the representation encodes from what the probe memorizes.
+\item Activation maximization synthesizes an input that excites a unit. The regularizer decides what we see.
+\end{itemizeM}
+\end{framev}
+
+
+\begin{framev}[align=mid]{Further Reading}
+\small
+\begin{itemizeM}
+\item \textbf{Overview:} review of explanation methods for deep networks \citeref{SAMEK2021}; book chapters on saliency maps \citeref{MOLNARPIXEL} and on detecting concepts \citeref{MOLNARCONCEPTS}
+\item \textbf{Theory of attribution:} axioms and Integrated Gradients \citeref{SUNDARARAJAN2017}; a unified view of gradient-based methods \citeref{ANCONA2018}; Shapley values and baselines \citeref{SUNDARARAJAN2020}
+\item \textbf{Interactive articles:} attribution baselines \citeref{STURMFELS2020}; feature visualization \citeref{OLAH2017}
+\item \textbf{Critical work:} sanity checks \citeref{ADEBAYO2018}; remove and retrain \citeref{HOOKER2019}; input invariance \citeref{KINDERMANS2019}; impossibility results \citeref{BILODEAU2024}
+\item \textbf{Text:} erasure \citeref{LI2016B}; the attention debate \citeref{JAIN2019} \citeref{WIEGREFFE2019}; probing \citeref{BELINKOV2022}
+\item \textbf{Software:} \citeref{CAPTUM} for PyTorch. The digits figures of this session: \texttt{plots/dnn\_saliency.py}
+\end{itemizeM}
+\end{framev}
+
+
+\endlecture
+\end{document}
