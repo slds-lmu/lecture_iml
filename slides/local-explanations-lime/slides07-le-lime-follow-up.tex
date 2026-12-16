@@ -17,22 +17,34 @@ figure/lime5.pdf
 }
 
 
+\begin{framev}[align=top]{Five Issues with LIME}
+Knab et al.\ group LIME's limitations into five issues in \emph{Which LIME Should I Trust?} \furtherreading{KNAB2025LIMESURVEY}
+\begin{itemizeM}
+\item \textbf{Locality (L)} --- Do the perturbations capture the model's behavior near the instance, including a nearby decision boundary?
+\item \textbf{Fidelity (F)} --- How closely does the surrogate match the original model's predictions in that neighborhood?
+\item \textbf{Interpretability (I)} --- Can users understand the explanation in a form suited to the data, such as image regions?
+\item \textbf{Stability (S)} --- How much does the explanation change across runs or with small changes to the input or model?
+\item \textbf{Efficiency (E)} --- How much time and computation do sampling, model queries, and surrogate fitting require?
+\end{itemizeM}
+\end{framev}
+
+
 \begin{framev}[align=top]{Beyond LIME: Which Part Should We Improve?}
 \textbf{Recall the pipeline:}
 Features $\rightarrow$ samples $\rightarrow$ surrogate $\rightarrow$ explanation.\\
 \spacer[0.25]
-The survey by Knab et al.\ organizes follow-up work by \textbf{where it changes this pipeline} and \textbf{which issue it addresses}. \furtherreading{KNAB2025LIMESURVEY}
+The issue codes show what each change targets in the examples below.
 \begin{center}
 \renewcommand{\arraystretch}{1.45}
-\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.27\textwidth} >{\raggedright\arraybackslash}p{0.40\textwidth} >{\raggedright\arraybackslash}p{0.25\textwidth}@{}}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.20\textwidth} >{\raggedright\arraybackslash}p{0.37\textwidth} >{\raggedright\arraybackslash}p{0.24\textwidth} c@{}}
 \toprule
-\textbf{Pitfall} & \textbf{Follow-up intuition} & \textbf{Examples} \\
+\textbf{Pitfall} & \textbf{Follow-up intuition} & \textbf{Examples} & \textbf{Issues} \\
 \midrule
-Unrealistic samples & Learn what plausible neighbors look like & \textcolor{limeBlue}{\textbf{MeLIME}} \\
-Locality; local vs.\ global signals & Sample at the right scale or near the boundary & \textcolor{limeTeal}{\textbf{Smoothed LIME}; LS} \\
-Unstable explanations & Stabilize feature selection or use prior knowledge & \textcolor{limeBlue}{Stabilized LIME; BayLIME} \\
-Poor local fit & Allow a richer surrogate & \textcolor{limeTeal}{\textbf{LIMEtree}} \\
-Image segmentation & Explain meaningful regions at different scales & \textcolor{limeBlue}{\textbf{DSEG-LIME}} \\
+Unrealistic samples & Learn to sample plausible neighbors & \textcolor{limeBlue}{\textbf{MeLIME}} & L, F \\
+Poorly defined neighborhood & Sample at the desired scale or near the decision boundary & \textcolor{limeTeal}{\textbf{Smoothed LIME}; LS-LIME} & L \\
+Unstable explanations & Stabilize feature selection or use prior knowledge & \textcolor{limeBlue}{Stabilized LIME; BayLIME} & S \\
+Poor local fit & Allow a richer surrogate & \textcolor{limeTeal}{\textbf{LIMEtree}} & F \\
+Image segmentation & Explain meaningful regions at different scales & \textcolor{limeBlue}{\textbf{DSEG-LIME}} & I \\
 \bottomrule
 \end{tabular}
 \end{center}
